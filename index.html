@@ -203,7 +203,7 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
     <p class="warn"><b>Changing phones, or resetting this device?</b> Message the host before you switch. If you clear this site's data or move to a new phone, your passkey can no longer sign your messages, so you come back as a new person in the room.</p>
     <p class="fine">Your passkey stays on this device. Messages are signed with a key that never leaves it, so a message can only carry your name if it really came from you.</p>
     <p class="err" id="gateErr" role="alert"></p>
-    <p class="gatefoot">Messages are signed, and anyone with the link can read them.</p>
+    <p class="gatefoot">Messages are signed · anyone with the link can read them.</p>
   </div>
 </div>
 
@@ -226,6 +226,17 @@ var P_MSG = CFG.ns + '/m/', P_TOMB = CFG.ns + '/x/', P_PRES = CFG.ns + '/p/', P_
 var state = { me:null, cred:null, rec:null, rec0:null, gateMode:'new', keys:new Map(),
               msgs:new Map(), deleted:new Set(), presence:new Map(),
               status:'connecting', mod:false, cid:null, client:null, downSince:0, restarts:0 };
+
+/* anything written while the socket is still coming up goes out as soon as it is live */
+var outbox=[];
+function pub(topic,payload,opts){
+  if(state.client && state.client.connected){ state.client.publish(topic,payload,opts); return true; }
+  outbox.push({t:topic,p:payload,o:opts}); return false;
+}
+function flushOutbox(){
+  if(!state.client || !state.client.connected) return;
+  while(outbox.length){ var m=outbox.shift(); try{ state.client.publish(m.t,m.p,m.o); }catch(e){} }
+}
 
 var logEl=document.getElementById('log'), emptyEl=document.getElementById('empty'),
     statusEl=document.getElementById('status'), onlineEl=document.getElementById('online'),
@@ -496,10 +507,8 @@ function deleteMsg(id, skipConfirm){
   if(!id) return;
   if(!skipConfirm && !confirm('Delete this message for everyone?')) return;
   state.deleted.add(id); state.msgs.delete(id); saveCache(); render();
-  if(state.client && state.client.connected){
-    state.client.publish(P_MSG+id,'',{qos:1,retain:true});
-    state.client.publish(P_TOMB+id,JSON.stringify({d:1,ts:Date.now()}),{qos:1,retain:true});
-  }
+  pub(P_MSG+id,'',{qos:1,retain:true});
+  pub(P_TOMB+id,JSON.stringify({d:1,ts:Date.now()}),{qos:1,retain:true});
 }
 
 function saveCache(){
@@ -636,8 +645,7 @@ function send(){
   var id=Date.now().toString(36)+rnd(5), ts=Date.now(), rec=state.rec;
   return signMessage(rec,id,ts,text).then(function(sig){
     var payload={t:text,ts:ts,c:rec.credId,s:sig};
-    var sent=!!(state.client && state.client.connected);
-    if(sent) state.client.publish(P_MSG+id, JSON.stringify(payload), {qos:1,retain:true});
+    var sent=pub(P_MSG+id, JSON.stringify(payload), {qos:1,retain:true});
     addMsg({id:id,t:text,ts:ts,c:rec.credId,s:sig,ver:'ok'});
     inputEl.value=''; inputEl.style.height='auto';
     logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none';
@@ -704,6 +712,7 @@ function connect(){
     state.downSince=0; state.restarts=0;
     setStatus('online');
     c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#', P_KEY+'#'], {qos:1}, function(){
+      flushOutbox();
       presencePing();
       if(state.rec) publishKeyRecord(state.rec);
     });
