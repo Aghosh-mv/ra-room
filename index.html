@@ -130,6 +130,9 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 .gatecard input:focus{background:#fff;border-color:#bfe6da;box-shadow:0 0 0 3px rgba(0,168,132,.12)}
 .gatecard button{width:100%;background:var(--accent);color:#fff;border:0;border-radius:12px;
  padding:12px;font:inherit;font-weight:650;font-size:15px;cursor:pointer}
+.gatecard button.ghostbtn{background:#fff;color:#5d6b76;border:1px solid var(--line);font-weight:600;
+ margin-top:8px}
+.gatecard button.danger{background:#b3261e}
 .gatecard button:active{transform:scale(.995)}
 .gatecard .fine{font-size:12px;margin:16px 0 0;line-height:1.5;color:#8a97a3}
 .hidden{display:none!important}
@@ -146,6 +149,22 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 .gatecard .gatefoot{margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line2);
  color:#8a97a3;font-size:11.5px;line-height:1.45;letter-spacing:-.1px;text-align:center}
 .gatecard .step{font-size:12.5px;color:#667781;margin:0 0 10px;line-height:1.45}
+.codebox{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:22px;font-weight:600;
+ letter-spacing:1.5px;color:#0a6b57;background:#f2f7f5;border:1px solid #d9e8e2;border-radius:12px;
+ padding:14px 12px;text-align:center;margin:0 0 12px;user-select:all;-webkit-user-select:all}
+.hostbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px;
+ background:#f2f7f5;border-bottom:1px solid var(--line);color:#3d4c57;font-size:12.8px;line-height:1.35}
+.hostbar .hbtext{flex:1 1 auto;min-width:0}
+.hostbar b{font-weight:650;color:#0a6b57}
+.hostbar button{flex:0 0 auto;background:#fff;border:1px solid #d7e3df;border-radius:9px;
+ color:#0a6b57;font:inherit;font-size:12.5px;font-weight:600;padding:6px 11px;cursor:pointer}
+.hostbar button.ghost{color:#5d6b76;border-color:#dde4e9}
+.hostbar.warn{background:#fff8ec;border-bottom-color:#f4e3c4;color:#7a5a1e}
+.hostbar.warn b{color:#6b4a10}
+.hostbar.warn button{color:#8a5a12;border-color:#efdcbb}
+.hostlbl{display:inline-flex;align-items:center;background:#e8f5f0;border:1px solid #cfe9e0;
+ color:#0a6b57;border-radius:999px;padding:1px 7px 2px;font-size:10.5px;font-weight:700;
+ letter-spacing:.4px;text-transform:uppercase;flex:0 0 auto;line-height:1.2}
 .tick{display:inline-flex;align-items:center;color:var(--accent);flex:0 0 auto;vertical-align:-2px}
 .unv{display:inline-flex;align-items:center;gap:3px;color:#b3261e;background:#fdecea;border:1px solid #f6cdc8;
  border-radius:999px;padding:1px 7px 2px;font-size:11px;font-weight:650;flex:0 0 auto;line-height:1.2}
@@ -175,8 +194,9 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
       <div class="title">researchackathon</div>
       <div class="sub"><span id="status" class="pill">connecting</span><span id="online"></span></div>
     </div>
-    <span id="meName" class="meName" title="You are signed in with a passkey">…</span>
+    <span id="meName" class="meName" role="button" tabindex="0" title="Tap for the host code">…</span>
   </header>
+  <div id="hostbar" class="hostbar hidden" role="status" aria-live="polite"></div>
   <div id="log"><div class="empty" id="empty">No messages yet. Say hello.</div></div>
   <button id="jump" type="button">New messages</button>
   <form id="composer">
@@ -209,6 +229,34 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 
 <noscript><div class="gate"><div class="gatecard"><h1>JavaScript needed</h1><p>This chat needs JavaScript turned on.</p></div></div></noscript>
 
+<div class="gate hidden" id="codeGate" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+  <div class="gatecard">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.6 20.4 9.5l-2.1 2.1-1.3-1.3-1.7 1.7-1.8-1.8 1.7-1.7-1.3-1.3z"/><circle cx="7.4" cy="16.6" r="3.3"/></svg>
+    </div>
+    <h1 id="codeTitle">Your private code</h1>
+    <p class="lead">This is your code in this room. It shows once, on this device only, and is never sent to the room.</p>
+    <div class="codebox" id="codeVal">—</div>
+    <p class="fine">Save it somewhere safe. Nobody else can get it, and someone else's code gives them nothing.</p>
+    <button type="button" id="codeDone">I saved it</button>
+  </div>
+</div>
+
+<div class="gate hidden" id="hostGate" role="dialog" aria-modal="true" aria-labelledby="hostTitle">
+  <div class="gatecard">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19.4 6v6.1c0 4.2-3 7.3-7.4 8.7-4.4-1.4-7.4-4.5-7.4-8.7V6z"/><path d="M9 12.1l2.1 2.1 4-4.4"/></svg>
+    </div>
+    <h1 id="hostTitle">Host code</h1>
+    <p class="lead" id="hostLead">Enter the host code for this room.</p>
+    <input id="hostCode" maxlength="24" placeholder="Host code" aria-label="Host code" autocomplete="off" spellcheck="false" autocapitalize="characters">
+    <button type="button" id="hostClaim">Claim host</button>
+    <p class="err" id="hostErr" role="alert"></p>
+    <p class="fine" id="hostFine"></p>
+    <button type="button" id="hostClose" class="ghostbtn">Close</button>
+  </div>
+</div>
+
 <script src="./mqtt.min.js"></script>
 <script>
 (function(){
@@ -218,14 +266,18 @@ var CFG = {
   broker: 'wss://broker.emqx.io:8084/mqtt',
   room: 'ra-room-2k9m4x',
   ns: 'raroom2/2k9m4x',
-  modHash: 'd7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630'
+  modHash: 'd7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630',
+  hostHash: '7679cf4749b63c45aff2a38061453a7b71027726fef012f2acc38e97ef9c2ef5'
 };
 var K_UID='rr.uid.v1', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
-var P_MSG = CFG.ns + '/m/', P_TOMB = CFG.ns + '/x/', P_PRES = CFG.ns + '/p/', P_KEY = CFG.ns + '/k/';
+var P_MSG = CFG.ns + '/m/', P_TOMB = CFG.ns + '/x/', P_PRES = CFG.ns + '/p/', P_KEY = CFG.ns + '/k/',
+    P_HOST = CFG.ns + '/h';
 
 var state = { me:null, cred:null, rec:null, rec0:null, gateMode:'new', keys:new Map(),
               msgs:new Map(), deleted:new Set(), presence:new Map(),
-              status:'connecting', mod:false, cid:null, client:null, downSince:0, restarts:0 };
+              status:'connecting', mod:false, cid:null, client:null, downSince:0, restarts:0,
+              host:null, hostOk:false, hostReady:false, hostArm:false, hostClaiming:false, pendingClaim:false,
+              hostSettleTimer:0 };
 
 /* anything written while the socket is still coming up goes out as soon as it is live */
 var outbox=[];
@@ -245,7 +297,14 @@ var logEl=document.getElementById('log'), emptyEl=document.getElementById('empty
     gateEl=document.getElementById('gate'), gateForm=document.getElementById('gateForm'),
     gateName=document.getElementById('gateName'), composer=document.getElementById('composer'),
     gateErr=document.getElementById('gateErr'), gateGo=document.getElementById('gateGo'),
-    gateStep=document.getElementById('gateStep'), gateLead=document.getElementById('gateLead');
+    gateStep=document.getElementById('gateStep'), gateLead=document.getElementById('gateLead'),
+    hostbarEl=document.getElementById('hostbar'),
+    codeGateEl=document.getElementById('codeGate'), codeValEl=document.getElementById('codeVal'),
+    codeDoneEl=document.getElementById('codeDone'),
+    hostGateEl=document.getElementById('hostGate'), hostLeadEl=document.getElementById('hostLead'),
+    hostCodeEl=document.getElementById('hostCode'), hostClaimEl=document.getElementById('hostClaim'),
+    hostErrEl=document.getElementById('hostErr'), hostFineEl=document.getElementById('hostFine'),
+    hostCloseEl=document.getElementById('hostClose');
 
 function el(tag, cls){ var n=document.createElement(tag); if(cls) n.className=cls; return n; }
 function rnd(n){ var s=''; var a='abcdefghijklmnopqrstuvwxyz0123456789';
@@ -315,6 +374,31 @@ function userHandle(){
   if(!h){ h=b64u(crypto.getRandomValues(new Uint8Array(16))); try{ localStorage.setItem(K_UID,h); }catch(e){} }
   return unb64u(h);
 }
+
+/* the private code: derived from this credential with a secret that never leaves the device,
+   shown once, kept in local storage, and never published to the room */
+var K_SEC='rr.sec.v1', CODE_ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+function localSecret(){
+  var s=null;
+  try{ s=localStorage.getItem(K_SEC); }catch(e){}
+  if(!s){ s=b64u(crypto.getRandomValues(new Uint8Array(32))); try{ localStorage.setItem(K_SEC,s); }catch(e){} }
+  return unb64u(s);
+}
+function credentialCode(credId){
+  return crypto.subtle.importKey('raw', localSecret(), {name:'HMAC',hash:'SHA-256'}, false, ['sign'])
+    .then(function(k){
+      return crypto.subtle.sign('HMAC', k, new TextEncoder().encode('ra1|code|'+credId));
+    }).then(function(mac){
+      var b=new Uint8Array(mac), out='';
+      for(var i=0;i<8;i++) out+=CODE_ALPHA.charAt(b[i]%32);
+      return out.slice(0,4)+'-'+out.slice(4);
+    });
+}
+function showCode(rec){
+  if(!rec || !rec.code) return;
+  codeValEl.textContent=rec.code;
+  codeGateEl.classList.remove('hidden');
+}
 function waSupported(){
   return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create
     && navigator.credentials.get && window.crypto && crypto.subtle && crypto.subtle.generateKey);
@@ -336,8 +420,11 @@ function registerPasskey(name){
     return crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'}, false, ['sign','verify'])
       .then(function(kp){
         return crypto.subtle.exportKey('jwk', kp.publicKey).then(function(jwk){
-          var rec={credId:credId, name:name, priv:kp.privateKey, pub:kp.publicKey, jwk:jwk, ts:Date.now()};
-          return idbPut(ID_KEY, rec).then(function(){ publishKeyRecord(rec); return rec; });
+          return credentialCode(credId).then(function(code){
+            var rec={credId:credId, name:name, priv:kp.privateKey, pub:kp.publicKey, jwk:jwk,
+                     ts:Date.now(), code:code, codeSeen:false};
+            return idbPut(ID_KEY, rec).then(function(){ publishKeyRecord(rec); return rec; });
+          });
         });
       });
   });
@@ -365,6 +452,7 @@ function applyKeyRecord(credId, o){
     .then(function(ok){
       if(!ok || !key) return false;
       state.keys.set(credId, {key:key, name:name});
+      if(state.host && state.host.c===credId) recheckHost();
       state.msgs.forEach(function(m){
         if(m.c===credId && m.ver!=='ok')
           verifyMsg(m).then(function(v){ if(m.ver!==v){ m.ver=v; saveCache(); render(); } });
@@ -390,6 +478,173 @@ function verifyMsg(m){
 function nameOf(m){
   var k=m.c ? state.keys.get(m.c) : null;
   return (k && k.name) || m.n || 'guest';
+}
+
+/* ---------------- host ----------------
+   The Host badge is bound to one credential id, never to a display name or any typed text.
+   Claiming it needs the host code: it is checked against a hash here on the device and never
+   sent anywhere. The claim writes one retained record to the room, signed by the claiming
+   credential, so the badge can only sit on a passkey that itself published that record. */
+function hostCanon(cred,ts){ return 'ra1|host|'+cred+'|'+ts; }
+
+function recheckHost(){
+  var h=state.host;
+  if(!h || !h.sig) return;
+  var k=state.keys.get(h.c);
+  if(!k) return;
+  var cred=h.c, ts=h.ts, sig=h.sig;
+  crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, k.key, unb64u(sig),
+      new TextEncoder().encode(hostCanon(cred, ts)))
+    .then(function(ok){
+      if(!state.host || state.host.c!==cred || state.host.ts!==ts) return;
+      state.hostOk=!!ok; render(); updateHostBar();
+    }).catch(function(){});
+}
+
+function applyHostRecord(o){
+  if(!o || !o.c){
+    state.host=null; state.hostOk=false; state.hostReady=true;
+    render(); updateHostBar(); renderHostPanel(); return;
+  }
+  var cred=String(o.c).slice(0,512), ts=Number(o.ts)||0, sig=o.s?String(o.s):'';
+  if(!cred){
+    state.host=null; state.hostOk=false; state.hostReady=true;
+    render(); updateHostBar(); renderHostPanel(); return;
+  }
+  state.host={c:cred, ts:ts, sig:sig}; state.hostOk=false; state.hostReady=true;
+  render(); updateHostBar(); renderHostPanel();
+  recheckHost(); finishClaim();
+}
+
+function isHostMsg(m){
+  return !!(m && m.ver==='ok' && m.c && state.hostOk && state.host && m.c===state.host.c);
+}
+
+function publishHostRecord(){
+  var rec=state.rec;
+  if(!rec || !rec.credId || !rec.priv || state.hostClaiming) return Promise.resolve(false);
+  state.hostClaiming=true;
+  var ts=Date.now();
+  return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'}, rec.priv,
+      new TextEncoder().encode(hostCanon(rec.credId, ts)))
+    .then(function(sig){
+      var body={v:1, c:rec.credId, ts:ts, n:String(rec.name||'').slice(0,24), s:b64u(sig)};
+      var sent=pub(P_HOST, JSON.stringify(body), {qos:1, retain:true});
+      state.host={c:rec.credId, ts:ts, sig:b64u(sig)}; state.hostOk=true;
+      state.hostReady=true; state.hostArm=false; state.hostClaiming=false;
+      render(); updateHostBar(); renderHostPanel();
+      return sent;
+    }).catch(function(){ state.hostClaiming=false; return false; });
+}
+
+function normalizeCode(v){ return String(v||'').replace(/\s+/g,'').toUpperCase(); }
+
+/* the host code is compared by hash, so the plain code is never in this page */
+function hostCodeOk(v){
+  var norm=normalizeCode(v);
+  if(!norm || !(window.crypto && window.crypto.subtle && crypto.subtle.digest)) return Promise.resolve(false);
+  return crypto.subtle.digest('SHA-256', new TextEncoder().encode('ra1|hostcode|'+CFG.room+'|'+norm))
+    .then(function(d){
+      var hex=Array.prototype.map.call(new Uint8Array(d), function(b){
+        return ('0'+b.toString(16)).slice(-2);
+      }).join('');
+      return hex===CFG.hostHash;
+    }).catch(function(){ return false; });
+}
+
+function iAmHost(){ return !!(state.host && state.cred && state.host.c===state.cred); }
+
+/* the quiet line under the header, only on the device that holds the badge */
+function updateHostBar(){
+  var bar=hostbarEl;
+  if(!bar) return;
+  while(bar.firstChild) bar.removeChild(bar.firstChild);
+  if(!iAmHost()){ bar.className='hostbar hidden'; return; }
+  bar.className='hostbar';
+  var txt=el('div','hbtext');
+  txt.innerHTML='<b>You are the host on this device.</b>';
+  bar.appendChild(txt);
+}
+
+/* host code sheet, opened by tapping your own name */
+function openHostPanel(){
+  state.hostArm=false;
+  hostErrEl.textContent='';
+  try{ hostCodeEl.value=''; }catch(e){}
+  hostGateEl.classList.remove('hidden');
+  renderHostPanel();
+  setTimeout(function(){ try{ hostCodeEl.focus(); }catch(e){} }, 60);
+}
+
+function closeHostPanel(){ hostGateEl.classList.add('hidden'); state.hostArm=false; }
+
+function renderHostPanel(){
+  if(hostGateEl.classList.contains('hidden')) return;
+  var mine=iAmHost(), signed=!!(state.rec && state.cred);
+  hostClaimEl.classList.remove('danger');
+  if(!signed){
+    hostLeadEl.textContent='Sign in with your passkey first, then tap your name again.';
+    hostCodeEl.classList.add('hidden'); hostClaimEl.classList.add('hidden');
+    hostFineEl.textContent='';
+    return;
+  }
+  if(mine){
+    hostErrEl.textContent='';
+    hostLeadEl.textContent='You are the host on this device.';
+    hostCodeEl.classList.add('hidden'); hostClaimEl.classList.add('hidden');
+    hostFineEl.textContent='The Host badge shows next to your name on messages signed by this passkey.';
+    return;
+  }
+  if(state.hostArm && state.host){
+    hostErrEl.textContent='';
+    hostLeadEl.textContent='This room already has a host. Replacing it moves the Host badge to this device and the current host loses it.';
+    hostCodeEl.classList.add('hidden');
+    hostClaimEl.classList.remove('hidden');
+    hostClaimEl.classList.add('danger');
+    hostClaimEl.textContent='Yes, replace host';
+    hostFineEl.textContent='This cannot be undone from here.';
+    return;
+  }
+  hostLeadEl.textContent='Enter the host code for this room. It is checked on this device and never sent anywhere.';
+  hostCodeEl.classList.remove('hidden');
+  hostClaimEl.classList.remove('hidden');
+  hostClaimEl.textContent='Claim host';
+  hostFineEl.textContent='The Host badge is bound to your passkey, so it stays on this device.';
+}
+
+function submitHostCode(){
+  if(!state.rec || !state.cred){ renderHostPanel(); return; }
+  if(state.hostArm && state.host){ publishHostRecord(); return; }
+  hostErrEl.textContent='';
+  hostClaimEl.disabled=true;
+  hostCodeOk(hostCodeEl.value).then(function(ok){
+    hostClaimEl.disabled=false;
+    if(!ok){ hostErrEl.textContent='That code is not the host code.'; return; }
+    state.pendingClaim=true;
+    finishClaim();
+  }).catch(function(){ hostClaimEl.disabled=false; hostErrEl.textContent='Could not check the code here.'; });
+}
+
+/* the code matched: claim once the room's host record is known, so an occupied room is never overwritten */
+function finishClaim(){
+  if(!state.pendingClaim) return;
+  if(!state.rec || !state.cred){ state.pendingClaim=false; return; }
+  if(!state.hostReady){ if(hostErrEl) hostErrEl.textContent='Checking the room\u2026'; return; }
+  state.pendingClaim=false;
+  if(state.host && state.host.c!==state.cred){
+    state.hostArm=true; renderHostPanel(); return;
+  }
+  publishHostRecord();
+}
+
+/* retained host records arrive right after the subscribe; give them a moment before
+   treating the room as hostless, so a second claim never overwrites a real host */
+function settleHost(){
+  clearTimeout(state.hostSettleTimer);
+  state.hostSettleTimer=setTimeout(function(){
+    if(state.hostReady) return;
+    state.hostReady=true; renderHostPanel(); finishClaim();
+  }, 2500);
 }
 function verMark(m){
   if(m.ver==='ok'){
@@ -464,6 +719,10 @@ function render(){
           var who=el('span','who c'+hue); who.textContent=who0; meta.appendChild(who);
         }
         meta.appendChild(verMark(m));
+        if(isHostMsg(m)){
+          var hl=el('span','hostlbl'); hl.textContent='Host'; hl.title='Host of this room';
+          meta.appendChild(hl);
+        }
         if(state.mod){
           var del=el('button','del'); del.type='button'; del.textContent='\u2715';
           del.title='Delete this message';
@@ -608,6 +867,7 @@ function createFromGate(){
   registerPasskey(name).then(function(rec){
     gateStep.classList.add('hidden'); gateGo.disabled=false;
     enterRoom(rec);
+    if(!rec.codeSeen) showCode(rec);
   }).catch(function(err){
     gateStep.classList.add('hidden'); gateGo.disabled=false;
     var n=(err && err.name) || '';
@@ -618,6 +878,16 @@ function createFromGate(){
     else gateErr.textContent='No passkey, no entry ('+(n||'unknown error')+'). Try again.';
   });
 }
+
+codeDoneEl.addEventListener('click', function(){
+  codeGateEl.classList.add('hidden');
+  var rec=state.rec;
+  if(rec && !rec.codeSeen){
+    rec.codeSeen=true;
+    try{ idbPut(ID_KEY, rec); }catch(e){}
+  }
+  try{ inputEl.focus(); }catch(e){}
+});
 
 gateForm.addEventListener('submit', function(ev){
   ev.preventDefault();
@@ -675,6 +945,9 @@ function onMessage(topic, payload){
         });
       }
     }catch(e){}
+  } else if(topic===P_HOST){
+    if(!p){ applyHostRecord(null); return; }
+    try{ applyHostRecord(JSON.parse(p)); }catch(e){}
   } else if(topic.indexOf(P_KEY)===0){
     var cid2=topic.slice(P_KEY.length);
     if(!p) return;
@@ -711,10 +984,11 @@ function connect(){
     if(state.client!==c) return;
     state.downSince=0; state.restarts=0;
     setStatus('online');
-    c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#', P_KEY+'#'], {qos:1}, function(){
+    c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#', P_KEY+'#', P_HOST], {qos:1}, function(){
       flushOutbox();
       presencePing();
       if(state.rec) publishKeyRecord(state.rec);
+      settleHost();
     });
     presencePing();
   });
@@ -800,10 +1074,22 @@ window.addEventListener('pagehide', function(){
 setInterval(function(){ presencePing(); updateOnline(); }, 30000);
 setInterval(updateOnline, 15000);
 
+/* host code sheet: tap your own name in the header */
+meEl.addEventListener('click', function(){ openHostPanel(); });
+meEl.addEventListener('keydown', function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); openHostPanel(); } });
+hostClaimEl.addEventListener('click', submitHostCode);
+hostCloseEl.addEventListener('click', closeHostPanel);
+hostCodeEl.addEventListener('keydown', function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); submitHostCode(); } });
+hostGateEl.addEventListener('click', function(ev){ if(ev.target===hostGateEl) closeHostPanel(); });
+
 /* moderator unlock */
 (function(){
   var has = (window.crypto && window.crypto.subtle && window.crypto.subtle.digest);
-  function unlock(){ document.body.classList.add('mod'); state.mod=true; render(); }
+  function unlock(){
+    document.body.classList.add('mod'); state.mod=true;
+    try{ sessionStorage.setItem(K_MOD,'1'); }catch(e){}
+    render(); updateHostBar();
+  }
   document.addEventListener('keydown', function(ev){
     if(ev.key!=='m' || !ev.altKey || !ev.shiftKey) return;
     var pass=prompt('Moderator passphrase');
@@ -824,7 +1110,8 @@ setInterval(updateOnline, 15000);
 /* test hook */
 window.__ra = { send: send, del: function(id){ deleteMsg(id, true); }, state: state, cfg: CFG,
   register: registerPasskey, enter: enterRoom, showGate: showGate, verify: verifyMsg,
-  topics: {msg: P_MSG, tomb: P_TOMB, pres: P_PRES, key: P_KEY} };
+  hostPanel: openHostPanel, submitHostCode: submitHostCode,
+  topics: {msg: P_MSG, tomb: P_TOMB, pres: P_PRES, key: P_KEY, host: P_HOST} };
 
 /* boot */
 loadCache();
