@@ -247,13 +247,14 @@ var CFG={
   broker:'wss://broker.hivemq.com:8884/mqtt',
   room:'ra-room-2k9m4x',
   ns:'raroom2/2k9m4x',
-  hostPhones:['000000000000','000000000000'],
+  /* the host's numbers are not stored here: these are SHA-256 ids of them */
+  hostIds:['3739e51f1bddaef510676aa5','11103796780dbfd31526c56f'],
   modHash:'d7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630'
 };
 var K_ID='rr.id.v2', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
 var P_MSG=CFG.ns+'/m/', P_TOMB=CFG.ns+'/x/', P_PRES=CFG.ns+'/p/';
 
-var state={ me:null, id:null, ph4:'', alias:null, hostIds:null,
+var state={ me:null, id:null, ph4:'', alias:null, hostIds:{},
             msgs:new Map(), deleted:new Set(), presence:new Map(),
             status:'connecting', mod:false, cid:null, client:null,
             downSince:0, restarts:0 };
@@ -778,11 +779,8 @@ loadCache();
 setStatus('connecting');
 render();
 connect();
-Promise.all(CFG.hostPhones.map(hashId)).then(function(ids){
-  state.hostIds={};
-  for(var i=0;i<ids.length;i++) state.hostIds[ids[i]]=1;
-  renderMe(); render();
-});
+for(var hi=0;hi<CFG.hostIds.length;hi++) state.hostIds[CFG.hostIds[hi]]=1;
+renderMe(); render();
 legacyRec().then(function(rec){
   var saved=loadId();
   if(saved && saved.id && saved.name){ enterIdentity(saved); return; }

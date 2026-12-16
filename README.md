@@ -8,9 +8,10 @@ One public room for the researchackathon. A name and a phone number, nothing els
 - Only the last 4 digits of the number go into the room: a message carries the name and those four
   digits, never the whole number. The full number stays in this browser's local storage.
 - The identity is a hash of the number, so the same number is the same person on any device.
-- The host's two numbers (+91 00000 00000 and +91 00000 00000) are the only ones that show a
-  verified tick. Everyone else is unverified, which is the normal state here: no other badge exists
-  in the room.
+- Two numbers are the host's and are the only ones that show a verified tick. They are not in this
+  repo: the page holds a SHA-256 id of each, and compares the hash of what the visitor types, so no
+  real number appears in the shipped files. Everyone else is unverified, which is the normal state
+  here: no other badge exists in the room.
 - Messages go through a public MQTT broker over WebSockets (`broker.hivemq.com`), one retained
   message per chat message, so history reloads for anyone who opens the link. The broker moved from
   `broker.emqx.io` because emqx stopped retaining messages, which left the room empty on reload.
