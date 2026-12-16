@@ -138,7 +138,7 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 .hidden{display:none!important}
 
 /* passkey gate extras */
-.gatecard form{margin:0 0 16px}
+.gatecard form{margin:16px 0 4px}
 .gatecard .lead{color:#3d4c57;font-size:14px;margin:0 0 16px;line-height:1.5}
 .gatecard .warn{margin:0 0 14px;padding:11px 13px;background:#fff8ec;border:1px solid #f4e3c4;
  border-radius:12px;color:#7a5a1e;font-size:12.8px;line-height:1.5}
@@ -198,10 +198,9 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
       <div class="title">researchackathon</div>
       <div class="sub"><span id="status" class="pill">connecting</span><span id="online"></span></div>
     </div>
-    <span id="meName" class="meName" role="button" tabindex="0" title="Your name in the room">…</span>
+    <span id="meName" class="meName" role="button" tabindex="0">…</span>
   </header>
-  <div id="hostbar" class="hostbar hidden" role="status" aria-live="polite"></div>
-  <div id="log"><div class="empty" id="empty">No messages yet. Say hello.</div></div>
+  <div id="log"></div>
   <button id="jump" type="button">New messages</button>
   <form id="composer">
     <textarea id="input" rows="1" maxlength="2000" placeholder="Message the room" enterkeyhint="send" autocomplete="off"></textarea>
@@ -209,7 +208,6 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.3 20.6 21.4 12 3.3 3.4v6.7L15 12 3.3 13.9z"/></svg>
     </button>
   </form>
-  <footer class="note">Public room · name + phone · the host can delete messages</footer>
 </div>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
@@ -218,29 +216,23 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 5.6h14.8v9.6H9.9L4.6 19z"/><path d="M8.4 9.6h7.2M8.4 12.4h4.6"/></svg>
     </div>
     <h1 id="gateTitle">researchackathon</h1>
-    <p class="lead" id="gateLead">Pick a name, add your phone number, and you are in. No account, no password.</p>
     <form id="gateForm" autocomplete="on">
-      <input id="gateName" maxlength="24" placeholder="Your name in the room" aria-label="Your name in the room" autocapitalize="words" spellcheck="false" autocomplete="name" required>
+      <input id="gateName" maxlength="24" placeholder="Name" aria-label="Name" autocapitalize="words" spellcheck="false" autocomplete="name" required>
       <input id="gatePhone" type="tel" inputmode="tel" maxlength="20" placeholder="Phone number" aria-label="Phone number" autocomplete="tel" required>
       <button type="submit" id="gateGo">Enter the room</button>
     </form>
-    <p class="warn hidden" id="gateOld">This device joined with a passkey before. Add your phone number once and you carry on as the same person.</p>
-    <p class="fine">Your number stays on this device. The room only shows the last 4 digits, and it remembers you next time.</p>
     <p class="err" id="gateErr" role="alert"></p>
-    <p class="gatefoot">Anyone with the link can read and post.</p>
   </div>
 </div>
 
-<noscript><div class="gate"><div class="gatecard"><h1>JavaScript needed</h1><p>This chat needs JavaScript turned on.</p></div></div></noscript>
+<noscript><div class="gate"><div class="gatecard"><h1>JavaScript needed</h1></div></div></noscript>
 
 <div class="gate hidden" id="idGate" role="dialog" aria-modal="true" aria-labelledby="idTitle">
   <div class="gatecard">
     <div class="mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.7 7.2-5.7s6.6 2.1 7.2 5.7"/></svg>
     </div>
-    <h1 id="idTitle">You are in</h1>
     <p class="lead" id="idLead">—</p>
-    <p class="fine" id="idFine">This device remembers you, so you will not type this again.</p>
     <button type="button" id="idChange" class="ghostbtn">Use a different name or number</button>
     <button type="button" id="idClose">Close</button>
   </div>
@@ -277,18 +269,15 @@ function flushOutbox(){
   while(outbox.length){ var m=outbox.shift(); try{ state.client.publish(m.t,m.p,m.o); }catch(e){} }
 }
 
-var logEl=document.getElementById('log'), emptyEl=document.getElementById('empty'),
-    statusEl=document.getElementById('status'), onlineEl=document.getElementById('online'),
+var logEl=document.getElementById('log'), statusEl=document.getElementById('status'), onlineEl=document.getElementById('online'),
     meEl=document.getElementById('meName'), inputEl=document.getElementById('input'),
     sendEl=document.getElementById('send'), jumpEl=document.getElementById('jump'),
     gateEl=document.getElementById('gate'), gateForm=document.getElementById('gateForm'),
     gateName=document.getElementById('gateName'), gatePhone=document.getElementById('gatePhone'),
-    gateOld=document.getElementById('gateOld'), composer=document.getElementById('composer'),
+    composer=document.getElementById('composer'),
     gateErr=document.getElementById('gateErr'), gateGo=document.getElementById('gateGo'),
-    gateLead=document.getElementById('gateLead'), hostbarEl=document.getElementById('hostbar'),
     idGateEl=document.getElementById('idGate'), idLeadEl=document.getElementById('idLead'),
-    idFineEl=document.getElementById('idFine'), idChangeEl=document.getElementById('idChange'),
-    idCloseEl=document.getElementById('idClose');
+    idChangeEl=document.getElementById('idChange'), idCloseEl=document.getElementById('idClose');
 
 function el(tag, cls){ var n=document.createElement(tag); if(cls) n.className=cls; return n; }
 function rnd(n){ var s=''; var a='abcdefghijklmnopqrstuvwxyz0123456789';
@@ -420,7 +409,6 @@ function renderMe(){
   while(meEl.firstChild) meEl.removeChild(meEl.firstChild);
   meEl.appendChild(document.createTextNode(state.me||'\u2026'));
   if(amHost()) meEl.appendChild(tickEl());
-  updateHostBar();
 }
 
 function render(){
@@ -428,10 +416,7 @@ function render(){
   var list=[]; state.msgs.forEach(function(m){ if(!state.deleted.has(m.id)) list.push(m); });
   list.sort(function(a,b){ return a.ts-b.ts || (a.id<b.id?-1:1); });
   while(logEl.firstChild) logEl.removeChild(logEl.firstChild);
-  if(!list.length){
-    var e=el('div','empty'); e.textContent='No messages yet. Say hello.';
-    logEl.appendChild(e);
-  } else {
+  if(list.length){
     var prev=null;
     for(var i=0;i<list.length;i++){
       var m=list[i], d=new Date(m.ts);
@@ -544,18 +529,6 @@ function presencePing(){
   state.client.publish(P_PRES+state.cid, JSON.stringify({n:state.me,ts:Date.now()}), {qos:0,retain:true});
 }
 
-/* the quiet line under the header, only on the device that carries the tick */
-function updateHostBar(){
-  var bar=hostbarEl;
-  if(!bar) return;
-  while(bar.firstChild) bar.removeChild(bar.firstChild);
-  if(!amHost()){ bar.className='hostbar hidden'; return; }
-  bar.className='hostbar';
-  var txt=el('div','hbtext');
-  txt.innerHTML='<b>You are the host on this device.</b> Your number carries the verified tick.';
-  bar.appendChild(txt);
-}
-
 /* ---------------- gate ---------------- */
 function enterIdentity(o){
   state.me=o.name; state.id=o.id; state.ph4=o.ph4;
@@ -576,9 +549,9 @@ function showGate(){
 
 function submitGate(){
   var name=String(gateName.value||'').replace(/\s+/g,' ').trim().slice(0,24);
-  if(!name){ gateErr.textContent='Type the name you want to show in the room.'; try{ gateName.focus(); }catch(e){} return; }
+  if(!name){ gateErr.textContent='Enter a name.'; try{ gateName.focus(); }catch(e){} return; }
   var digits=normPhone(gatePhone.value);
-  if(!digits){ gateErr.textContent='Type your phone number with 10 to 15 digits, country code if you like.'; try{ gatePhone.focus(); }catch(e){} return; }
+  if(!digits){ gateErr.textContent='Enter a phone number.'; try{ gatePhone.focus(); }catch(e){} return; }
   gateErr.textContent=''; gateGo.disabled=true;
   hashId(digits).then(function(id){
     var o={name:name, id:id, ph4:digits.slice(-4)};
@@ -588,7 +561,7 @@ function submitGate(){
     dropLegacy();
   }).catch(function(){
     gateGo.disabled=false;
-    gateErr.textContent='Could not set that up on this device. Try again.';
+    gateErr.textContent='Could not save that on this device.';
   });
 }
 
@@ -598,9 +571,6 @@ gateForm.addEventListener('submit', function(ev){ ev.preventDefault(); submitGat
 function openIdPanel(){
   if(!state.me) return;
   idLeadEl.textContent=state.me+' \u00b7 '+maskPhone(state.ph4);
-  idFineEl.textContent = amHost()
-    ? 'Your number carries the verified tick in this room. This device remembers you.'
-    : 'This device remembers you, so you will not type this again.';
   idGateEl.classList.remove('hidden');
 }
 function closeIdPanel(){ idGateEl.classList.add('hidden'); }
@@ -819,7 +789,6 @@ legacyRec().then(function(rec){
   if(rec && rec.credId){
     state.alias=rec.credId;
     if(rec.name){ try{ gateName.value=rec.name; }catch(e){} }
-    gateOld.classList.remove('hidden');
   }
   showGate();
 });
