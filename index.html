@@ -255,13 +255,13 @@ var CFG={
   broker:'wss://broker.hivemq.com:8884/mqtt',
   room:'ra-room-2k9m4x',
   ns:'raroom2/2k9m4x',
-  hostPhone:'000000000000',
+  hostPhones:['000000000000','000000000000'],
   modHash:'d7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630'
 };
 var K_ID='rr.id.v2', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
 var P_MSG=CFG.ns+'/m/', P_TOMB=CFG.ns+'/x/', P_PRES=CFG.ns+'/p/';
 
-var state={ me:null, id:null, ph4:'', alias:null, hostId:'',
+var state={ me:null, id:null, ph4:'', alias:null, hostIds:null,
             msgs:new Map(), deleted:new Set(), presence:new Map(),
             status:'connecting', mod:false, cid:null, client:null,
             downSince:0, restarts:0 };
@@ -381,9 +381,9 @@ function legacyRec(){
 }
 function dropLegacy(){ try{ if(window.indexedDB) indexedDB.deleteDatabase('rr-identity'); }catch(e){} }
 
-function amHost(){ return !!(state.id && state.hostId && state.id===state.hostId); }
+function amHost(){ return !!(state.id && state.hostIds && state.hostIds[state.id]); }
 function isMine(m){ return !!(m && m.c && (m.c===state.id || (state.alias && m.c===state.alias))); }
-function isHost(m){ return !!(m && m.c && state.hostId && m.c===state.hostId); }
+function isHost(m){ return !!(m && m.c && state.hostIds && state.hostIds[m.c]); }
 function nameOf(m){ return (m && m.n) || 'guest'; }
 
 function tickEl(){
@@ -808,7 +808,11 @@ loadCache();
 setStatus('connecting');
 render();
 connect();
-hashId(CFG.hostPhone).then(function(h){ state.hostId=h; renderMe(); render(); });
+Promise.all(CFG.hostPhones.map(hashId)).then(function(ids){
+  state.hostIds={};
+  for(var i=0;i<ids.length;i++) state.hostIds[ids[i]]=1;
+  renderMe(); render();
+});
 legacyRec().then(function(rec){
   var saved=loadId();
   if(saved && saved.id && saved.name){ enterIdentity(saved); return; }
