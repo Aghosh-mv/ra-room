@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%2300a884'/%3E%3Cpath%20d='M9.5%2012.2c0-1.7%201.4-3.1%203.1-3.1h6.8c1.7%200%203.1%201.4%203.1%203.1v4.6c0%201.7-1.4%203.1-3.1%203.1h-4.3L11%2023v-3.1h-.4c-1.7%200-3.1-1.4-3.1-3.1z'%20fill='%23fff'/%3E%3C/svg%3E">
-<meta name="description" content="Group chat for researchackathon. Passkey sign-in, signed messages.">
+<meta name="description" content="Group chat for researchackathon. A name and a phone number, no account.">
 <title>researchackathon · room</title>
 <style>
 :root{
@@ -185,6 +185,10 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
   .content{max-width:80%}
   .row.mine .content{max-width:82%}
 }
+
+.num{display:inline-flex;align-items:center;color:#7b8794;font-size:11.5px;font-weight:500;
+ letter-spacing:.2px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.meName .tick{margin-left:6px;vertical-align:-2px}
 </style>
 </head>
 <body>
@@ -194,7 +198,7 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
       <div class="title">researchackathon</div>
       <div class="sub"><span id="status" class="pill">connecting</span><span id="online"></span></div>
     </div>
-    <span id="meName" class="meName" role="button" tabindex="0" title="Tap for the host code">…</span>
+    <span id="meName" class="meName" role="button" tabindex="0" title="Your name in the room">…</span>
   </header>
   <div id="hostbar" class="hostbar hidden" role="status" aria-live="polite"></div>
   <div id="log"><div class="empty" id="empty">No messages yet. Say hello.</div></div>
@@ -205,55 +209,40 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.3 20.6 21.4 12 3.3 3.4v6.7L15 12 3.3 13.9z"/></svg>
     </button>
   </form>
-  <footer class="note">Public room · no accounts · the host can delete messages</footer>
+  <footer class="note">Public room · name + phone · the host can delete messages</footer>
 </div>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="gatecard">
     <div class="mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.2" y="10.4" width="15.6" height="10.2" rx="2.6"/><path d="M8.1 10.4V7.9a3.9 3.9 0 0 1 7.8 0v2.5"/><circle cx="12" cy="15.4" r="1.2" fill="currentColor" stroke="none"/></svg>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 5.6h14.8v9.6H9.9L4.6 19z"/><path d="M8.4 9.6h7.2M8.4 12.4h4.6"/></svg>
     </div>
     <h1 id="gateTitle">researchackathon</h1>
-    <p class="lead" id="gateLead">This room needs a passkey. One tap, then your phone's fingerprint or face. No account, no email, no password.</p>
-    <form id="gateForm" autocomplete="off">
-      <input id="gateName" maxlength="24" placeholder="Your name in the room" aria-label="Your name in the room" autocapitalize="words" spellcheck="false" required>
-      <button type="submit" id="gateGo">Create my passkey and enter</button>
+    <p class="lead" id="gateLead">Pick a name, add your phone number, and you are in. No account, no password.</p>
+    <form id="gateForm" autocomplete="on">
+      <input id="gateName" maxlength="24" placeholder="Your name in the room" aria-label="Your name in the room" autocapitalize="words" spellcheck="false" autocomplete="name" required>
+      <input id="gatePhone" type="tel" inputmode="tel" maxlength="20" placeholder="Phone number" aria-label="Phone number" autocomplete="tel" required>
+      <button type="submit" id="gateGo">Enter the room</button>
     </form>
-    <p class="step hidden" id="gateStep">Waiting for your fingerprint or face…</p>
-    <p class="warn"><b>Changing phones, or resetting this device?</b> Message the host before you switch. If you clear this site's data or move to a new phone, your passkey can no longer sign your messages, so you come back as a new person in the room.</p>
-    <p class="fine">Your passkey stays on this device. Messages are signed with a key that never leaves it, so a message can only carry your name if it really came from you.</p>
+    <p class="warn hidden" id="gateOld">This device joined with a passkey before. Add your phone number once and you carry on as the same person.</p>
+    <p class="fine">Your number stays on this device. The room only shows the last 4 digits, and it remembers you next time.</p>
     <p class="err" id="gateErr" role="alert"></p>
-    <p class="gatefoot">Signed messages · anyone with the link can read them.</p>
+    <p class="gatefoot">Anyone with the link can read and post.</p>
   </div>
 </div>
 
 <noscript><div class="gate"><div class="gatecard"><h1>JavaScript needed</h1><p>This chat needs JavaScript turned on.</p></div></div></noscript>
 
-<div class="gate hidden" id="codeGate" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+<div class="gate hidden" id="idGate" role="dialog" aria-modal="true" aria-labelledby="idTitle">
   <div class="gatecard">
     <div class="mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 3.6 20.4 9.5l-2.1 2.1-1.3-1.3-1.7 1.7-1.8-1.8 1.7-1.7-1.3-1.3z"/><circle cx="7.4" cy="16.6" r="3.3"/></svg>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.7 7.2-5.7s6.6 2.1 7.2 5.7"/></svg>
     </div>
-    <h1 id="codeTitle">Your private code</h1>
-    <p class="lead">This is your code in this room. It shows once, on this device only, and is never sent to the room.</p>
-    <div class="codebox" id="codeVal">—</div>
-    <p class="fine">Save it somewhere safe. Nobody else can get it, and someone else's code gives them nothing.</p>
-    <button type="button" id="codeDone">I saved it</button>
-  </div>
-</div>
-
-<div class="gate hidden" id="hostGate" role="dialog" aria-modal="true" aria-labelledby="hostTitle">
-  <div class="gatecard">
-    <div class="mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2 19.4 6v6.1c0 4.2-3 7.3-7.4 8.7-4.4-1.4-7.4-4.5-7.4-8.7V6z"/><path d="M9 12.1l2.1 2.1 4-4.4"/></svg>
-    </div>
-    <h1 id="hostTitle">Host code</h1>
-    <p class="lead" id="hostLead">Enter the host code for this room.</p>
-    <input id="hostCode" maxlength="24" placeholder="Host code" aria-label="Host code" autocomplete="off" spellcheck="false" autocapitalize="characters">
-    <button type="button" id="hostClaim">Claim host</button>
-    <p class="err" id="hostErr" role="alert"></p>
-    <p class="fine" id="hostFine"></p>
-    <button type="button" id="hostClose" class="ghostbtn">Close</button>
+    <h1 id="idTitle">You are in</h1>
+    <p class="lead" id="idLead">—</p>
+    <p class="fine" id="idFine">This device remembers you, so you will not type this again.</p>
+    <button type="button" id="idChange" class="ghostbtn">Use a different name or number</button>
+    <button type="button" id="idClose">Close</button>
   </div>
 </div>
 
@@ -262,22 +251,20 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 (function(){
 'use strict';
 
-var CFG = {
-  broker: 'wss://broker.emqx.io:8084/mqtt',
-  room: 'ra-room-2k9m4x',
-  ns: 'raroom2/2k9m4x',
-  modHash: 'd7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630',
-  hostHash: '7679cf4749b63c45aff2a38061453a7b71027726fef012f2acc38e97ef9c2ef5'
+var CFG={
+  broker:'wss://broker.hivemq.com:8884/mqtt',
+  room:'ra-room-2k9m4x',
+  ns:'raroom2/2k9m4x',
+  hostPhone:'000000000000',
+  modHash:'d7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630'
 };
-var K_UID='rr.uid.v1', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
-var P_MSG = CFG.ns + '/m/', P_TOMB = CFG.ns + '/x/', P_PRES = CFG.ns + '/p/', P_KEY = CFG.ns + '/k/',
-    P_HOST = CFG.ns + '/h';
+var K_ID='rr.id.v2', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
+var P_MSG=CFG.ns+'/m/', P_TOMB=CFG.ns+'/x/', P_PRES=CFG.ns+'/p/';
 
-var state = { me:null, cred:null, rec:null, rec0:null, gateMode:'new', keys:new Map(),
-              msgs:new Map(), deleted:new Set(), presence:new Map(),
-              status:'connecting', mod:false, cid:null, client:null, downSince:0, restarts:0,
-              host:null, hostOk:false, hostReady:false, hostArm:false, hostClaiming:false, pendingClaim:false,
-              hostSettleTimer:0 };
+var state={ me:null, id:null, ph4:'', alias:null, hostId:'',
+            msgs:new Map(), deleted:new Set(), presence:new Map(),
+            status:'connecting', mod:false, cid:null, client:null,
+            downSince:0, restarts:0 };
 
 /* anything written while the socket is still coming up goes out as soon as it is live */
 var outbox=[];
@@ -295,16 +282,13 @@ var logEl=document.getElementById('log'), emptyEl=document.getElementById('empty
     meEl=document.getElementById('meName'), inputEl=document.getElementById('input'),
     sendEl=document.getElementById('send'), jumpEl=document.getElementById('jump'),
     gateEl=document.getElementById('gate'), gateForm=document.getElementById('gateForm'),
-    gateName=document.getElementById('gateName'), composer=document.getElementById('composer'),
+    gateName=document.getElementById('gateName'), gatePhone=document.getElementById('gatePhone'),
+    gateOld=document.getElementById('gateOld'), composer=document.getElementById('composer'),
     gateErr=document.getElementById('gateErr'), gateGo=document.getElementById('gateGo'),
-    gateStep=document.getElementById('gateStep'), gateLead=document.getElementById('gateLead'),
-    hostbarEl=document.getElementById('hostbar'),
-    codeGateEl=document.getElementById('codeGate'), codeValEl=document.getElementById('codeVal'),
-    codeDoneEl=document.getElementById('codeDone'),
-    hostGateEl=document.getElementById('hostGate'), hostLeadEl=document.getElementById('hostLead'),
-    hostCodeEl=document.getElementById('hostCode'), hostClaimEl=document.getElementById('hostClaim'),
-    hostErrEl=document.getElementById('hostErr'), hostFineEl=document.getElementById('hostFine'),
-    hostCloseEl=document.getElementById('hostClose');
+    gateLead=document.getElementById('gateLead'), hostbarEl=document.getElementById('hostbar'),
+    idGateEl=document.getElementById('idGate'), idLeadEl=document.getElementById('idLead'),
+    idFineEl=document.getElementById('idFine'), idChangeEl=document.getElementById('idChange'),
+    idCloseEl=document.getElementById('idClose');
 
 function el(tag, cls){ var n=document.createElement(tag); if(cls) n.className=cls; return n; }
 function rnd(n){ var s=''; var a='abcdefghijklmnopqrstuvwxyz0123456789';
@@ -317,7 +301,6 @@ function dayLabel(d){
   return d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
 }
 function hhmm(d){ return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}); }
-
 function initials(name){
   var parts=String(name||'').trim().split(/\s+/).slice(0,2), s='';
   for(var i=0;i<parts.length;i++){ if(parts[i]) s+=parts[i].charAt(0); }
@@ -329,332 +312,85 @@ function hueOf(name){
   return h%6;
 }
 
-/* ---------------- identity: passkey + device signing key ---------------- */
-var DB='rr-identity', STORE='id', ID_KEY='me';
+/* ---------------- identity: a name and a phone number, remembered here ----------------
+   No passkey, no password, no proof of number ownership. The number is typed once on this
+   device and kept in local storage; only its last 4 digits ever go to the room. The id is a
+   hash of the number, so the same number is the same person on any device, and the host's
+   number is the only one that carries the verified tick. */
 
-function b64u(buf){
-  var b=new Uint8Array(buf), s='';
-  for(var i=0;i<b.length;i++) s+=String.fromCharCode(b[i]);
-  return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+function normPhone(raw){
+  var d=String(raw||'').replace(/\D/g,'');
+  if(d.length===11 && d.charAt(0)==='0') d=d.slice(1);
+  if(d.length===10 && /^[6-9]/.test(d)) d='91'+d;
+  if(d.length>=11 && d.length<=15) return d;
+  return '';
 }
-function unb64u(str){
-  str=String(str).replace(/-/g,'+').replace(/_/g,'/');
-  while(str.length%4) str+='=';
-  var bin=atob(str), b=new Uint8Array(bin.length);
-  for(var i=0;i<bin.length;i++) b[i]=bin.charCodeAt(i);
-  return b;
+function maskPhone(last4){ return '\u2022\u2022\u2022\u2022 '+String(last4||''); }
+
+function hashIdFallback(s){
+  var h1=0x811c9dc5, h2=0x1000193;
+  for(var i=0;i<s.length;i++){
+    h1=((h1^s.charCodeAt(i))*16777619)>>>0;
+    h2=((h2*31)+s.charCodeAt(i))>>>0;
+  }
+  return ('00000000'+h1.toString(16)).slice(-8)+('00000000'+h2.toString(16)).slice(-8);
 }
-function idbOpen(){
-  return new Promise(function(res,rej){
-    var r=indexedDB.open(DB,1);
-    r.onupgradeneeded=function(){ if(!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
-    r.onsuccess=function(){ res(r.result); };
-    r.onerror=function(){ rej(r.error||new Error('idb')); };
+function hashId(digits){
+  var s='ra2|id|'+digits;
+  if(window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder){
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(d){
+      var b=new Uint8Array(d), out='';
+      for(var i=0;i<12;i++) out+=('0'+b[i].toString(16)).slice(-2);
+      return out;
+    }).catch(function(){ return hashIdFallback(s); });
+  }
+  return Promise.resolve(hashIdFallback(s));
+}
+
+function loadId(){
+  try{
+    var raw=localStorage.getItem(K_ID);
+    if(!raw) return null;
+    var o=JSON.parse(raw);
+    if(o && o.name && o.id) return o;
+  }catch(e){}
+  return null;
+}
+function saveId(o){ try{ localStorage.setItem(K_ID, JSON.stringify(o)); }catch(e){} }
+function clearId(){ try{ localStorage.removeItem(K_ID); }catch(e){} }
+
+/* people who joined with a passkey earlier: we only read the stored name to greet them */
+function legacyRec(){
+  return new Promise(function(res){
+    try{
+      if(!window.indexedDB) return res(null);
+      var r=indexedDB.open('rr-identity');
+      r.onupgradeneeded=function(){};
+      r.onerror=function(){ res(null); };
+      r.onsuccess=function(){
+        var db=r.result;
+        try{
+          if(!db.objectStoreNames.contains('id')){ db.close(); return res(null); }
+          var t=db.transaction('id','readonly').objectStore('id').get('me');
+          t.onsuccess=function(){ var v=t.result; db.close(); res(v||null); };
+          t.onerror=function(){ db.close(); res(null); };
+        }catch(e){ db.close(); res(null); }
+      };
+    }catch(e){ res(null); }
   });
 }
-function idbGet(k){
-  return idbOpen().then(function(db){ return new Promise(function(res,rej){
-    var t=db.transaction(STORE,'readonly').objectStore(STORE).get(k);
-    t.onsuccess=function(){ res(t.result); };
-    t.onerror=function(){ rej(t.error); };
-  }); });
-}
-function idbPut(k,v){
-  return idbOpen().then(function(db){ return new Promise(function(res,rej){
-    var t=db.transaction(STORE,'readwrite').objectStore(STORE).put(v,k);
-    t.onsuccess=function(){ res(true); };
-    t.onerror=function(){ rej(t.error); };
-  }); });
-}
-function msgCanon(id,ts,text,cred){ return 'ra1|msg|'+cred+'|'+ts+'|'+id+'|'+text; }
-function keyCanon(cred,name,ts){ return 'ra1|key|'+cred+'|'+ts+'|'+name; }
-function userHandle(){
-  var h=null;
-  try{ h=localStorage.getItem(K_UID); }catch(e){}
-  if(!h){ h=b64u(crypto.getRandomValues(new Uint8Array(16))); try{ localStorage.setItem(K_UID,h); }catch(e){} }
-  return unb64u(h);
-}
+function dropLegacy(){ try{ if(window.indexedDB) indexedDB.deleteDatabase('rr-identity'); }catch(e){} }
 
-/* the private code: derived from this credential with a secret that never leaves the device,
-   shown once, kept in local storage, and never published to the room */
-var K_SEC='rr.sec.v1', CODE_ALPHA='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
-function localSecret(){
-  var s=null;
-  try{ s=localStorage.getItem(K_SEC); }catch(e){}
-  if(!s){ s=b64u(crypto.getRandomValues(new Uint8Array(32))); try{ localStorage.setItem(K_SEC,s); }catch(e){} }
-  return unb64u(s);
-}
-function credentialCode(credId){
-  return crypto.subtle.importKey('raw', localSecret(), {name:'HMAC',hash:'SHA-256'}, false, ['sign'])
-    .then(function(k){
-      return crypto.subtle.sign('HMAC', k, new TextEncoder().encode('ra1|code|'+credId));
-    }).then(function(mac){
-      var b=new Uint8Array(mac), out='';
-      for(var i=0;i<8;i++) out+=CODE_ALPHA.charAt(b[i]%32);
-      return out.slice(0,4)+'-'+out.slice(4);
-    });
-}
-function showCode(rec){
-  if(!rec || !rec.code) return;
-  codeValEl.textContent=rec.code;
-  codeGateEl.classList.remove('hidden');
-}
-function waSupported(){
-  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create
-    && navigator.credentials.get && window.crypto && crypto.subtle && crypto.subtle.generateKey);
-}
+function amHost(){ return !!(state.id && state.hostId && state.id===state.hostId); }
+function isMine(m){ return !!(m && m.c && (m.c===state.id || (state.alias && m.c===state.alias))); }
+function isHost(m){ return !!(m && m.c && state.hostId && m.c===state.hostId); }
+function nameOf(m){ return (m && m.n) || 'guest'; }
 
-/* one WebAuthn registration + one non-extractable ECDSA P-256 key pair kept in IndexedDB */
-function registerPasskey(name){
-  if(!waSupported()) return Promise.reject(new Error('nosupport'));
-  return navigator.credentials.create({publicKey:{
-    rp:{id:location.hostname, name:'researchackathon'},
-    user:{id:userHandle(), name:name, displayName:name},
-    challenge:crypto.getRandomValues(new Uint8Array(32)),
-    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
-    authenticatorSelection:{residentKey:'preferred', userVerification:'preferred'},
-    attestation:'none', timeout:60000
-  }}).then(function(cred){
-    if(!cred) throw new Error('cancelled');
-    var credId=b64u(cred.rawId);
-    return crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'}, false, ['sign','verify'])
-      .then(function(kp){
-        return crypto.subtle.exportKey('jwk', kp.publicKey).then(function(jwk){
-          return credentialCode(credId).then(function(code){
-            var rec={credId:credId, name:name, priv:kp.privateKey, pub:kp.publicKey, jwk:jwk,
-                     ts:Date.now(), code:code, codeSeen:false};
-            return idbPut(ID_KEY, rec).then(function(){ publishKeyRecord(rec); return rec; });
-          });
-        });
-      });
-  });
-}
-
-/* public key + chosen name, signed, on a retained topic keyed by credential id */
-function publishKeyRecord(rec){
-  if(!rec || !state.client || !state.client.connected) return Promise.resolve(false);
-  return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'}, rec.priv,
-      new TextEncoder().encode(keyCanon(rec.credId, rec.name, rec.ts)))
-    .then(function(sig){
-      var body={n:rec.name, k:rec.jwk, ts:rec.ts, s:b64u(sig)};
-      state.client.publish(P_KEY+rec.credId, JSON.stringify(body), {qos:1, retain:true});
-      applyKeyRecord(rec.credId, body);
-      return true;
-    });
-}
-
-function applyKeyRecord(credId, o){
-  if(!credId || !o || !o.k || !o.s) return Promise.resolve(false);
-  var ts=Number(o.ts)||0, name=String(o.n||'').slice(0,24), key=null;
-  return crypto.subtle.importKey('jwk', o.k, {name:'ECDSA',namedCurve:'P-256'}, false, ['verify'])
-    .then(function(k){ key=k; return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, k, unb64u(o.s),
-      new TextEncoder().encode(keyCanon(credId, name, ts))); })
-    .then(function(ok){
-      if(!ok || !key) return false;
-      state.keys.set(credId, {key:key, name:name});
-      if(state.host && state.host.c===credId) recheckHost();
-      state.msgs.forEach(function(m){
-        if(m.c===credId && m.ver!=='ok')
-          verifyMsg(m).then(function(v){ if(m.ver!==v){ m.ver=v; saveCache(); render(); } });
-      });
-      render();
-      return true;
-    }).catch(function(){ return false; });
-}
-
-function signMessage(rec,id,ts,text){
-  return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'}, rec.priv,
-    new TextEncoder().encode(msgCanon(id, ts, text, rec.credId))).then(b64u);
-}
-
-function verifyMsg(m){
-  if(!m.c || !m.s) return Promise.resolve('bad');
-  var k=state.keys.get(m.c);
-  if(!k) return Promise.resolve('wait');
-  return crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, k.key, unb64u(m.s),
-      new TextEncoder().encode(msgCanon(m.id, m.ts, m.t, m.c)))
-    .then(function(ok){ return ok?'ok':'bad'; }).catch(function(){ return 'bad'; });
-}
-function nameOf(m){
-  var k=m.c ? state.keys.get(m.c) : null;
-  return (k && k.name) || m.n || 'guest';
-}
-
-/* ---------------- host ----------------
-   The Host badge is bound to one credential id, never to a display name or any typed text.
-   Claiming it needs the host code: it is checked against a hash here on the device and never
-   sent anywhere. The claim writes one retained record to the room, signed by the claiming
-   credential, so the badge can only sit on a passkey that itself published that record. */
-function hostCanon(cred,ts){ return 'ra1|host|'+cred+'|'+ts; }
-
-function recheckHost(){
-  var h=state.host;
-  if(!h || !h.sig) return;
-  var k=state.keys.get(h.c);
-  if(!k) return;
-  var cred=h.c, ts=h.ts, sig=h.sig;
-  crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'}, k.key, unb64u(sig),
-      new TextEncoder().encode(hostCanon(cred, ts)))
-    .then(function(ok){
-      if(!state.host || state.host.c!==cred || state.host.ts!==ts) return;
-      state.hostOk=!!ok; render(); updateHostBar();
-    }).catch(function(){});
-}
-
-function applyHostRecord(o){
-  if(!o || !o.c){
-    state.host=null; state.hostOk=false; state.hostReady=true;
-    render(); updateHostBar(); renderHostPanel(); return;
-  }
-  var cred=String(o.c).slice(0,512), ts=Number(o.ts)||0, sig=o.s?String(o.s):'';
-  if(!cred){
-    state.host=null; state.hostOk=false; state.hostReady=true;
-    render(); updateHostBar(); renderHostPanel(); return;
-  }
-  state.host={c:cred, ts:ts, sig:sig}; state.hostOk=false; state.hostReady=true;
-  render(); updateHostBar(); renderHostPanel();
-  recheckHost(); finishClaim();
-}
-
-function isHostMsg(m){
-  return !!(m && m.ver==='ok' && m.c && state.hostOk && state.host && m.c===state.host.c);
-}
-
-function publishHostRecord(){
-  var rec=state.rec;
-  if(!rec || !rec.credId || !rec.priv || state.hostClaiming) return Promise.resolve(false);
-  state.hostClaiming=true;
-  var ts=Date.now();
-  return crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'}, rec.priv,
-      new TextEncoder().encode(hostCanon(rec.credId, ts)))
-    .then(function(sig){
-      var body={v:1, c:rec.credId, ts:ts, n:String(rec.name||'').slice(0,24), s:b64u(sig)};
-      var sent=pub(P_HOST, JSON.stringify(body), {qos:1, retain:true});
-      state.host={c:rec.credId, ts:ts, sig:b64u(sig)}; state.hostOk=true;
-      state.hostReady=true; state.hostArm=false; state.hostClaiming=false;
-      render(); updateHostBar(); renderHostPanel();
-      return sent;
-    }).catch(function(){ state.hostClaiming=false; return false; });
-}
-
-function normalizeCode(v){ return String(v||'').replace(/\s+/g,'').toUpperCase(); }
-
-/* the host code is compared by hash, so the plain code is never in this page */
-function hostCodeOk(v){
-  var norm=normalizeCode(v);
-  if(!norm || !(window.crypto && window.crypto.subtle && crypto.subtle.digest)) return Promise.resolve(false);
-  return crypto.subtle.digest('SHA-256', new TextEncoder().encode('ra1|hostcode|'+CFG.room+'|'+norm))
-    .then(function(d){
-      var hex=Array.prototype.map.call(new Uint8Array(d), function(b){
-        return ('0'+b.toString(16)).slice(-2);
-      }).join('');
-      return hex===CFG.hostHash;
-    }).catch(function(){ return false; });
-}
-
-function iAmHost(){ return !!(state.host && state.cred && state.host.c===state.cred); }
-
-/* the quiet line under the header, only on the device that holds the badge */
-function updateHostBar(){
-  var bar=hostbarEl;
-  if(!bar) return;
-  while(bar.firstChild) bar.removeChild(bar.firstChild);
-  if(!iAmHost()){ bar.className='hostbar hidden'; return; }
-  bar.className='hostbar';
-  var txt=el('div','hbtext');
-  txt.innerHTML='<b>You are the host on this device.</b>';
-  bar.appendChild(txt);
-}
-
-/* host code sheet, opened by tapping your own name */
-function openHostPanel(){
-  state.hostArm=false;
-  hostErrEl.textContent='';
-  try{ hostCodeEl.value=''; }catch(e){}
-  hostGateEl.classList.remove('hidden');
-  renderHostPanel();
-  setTimeout(function(){ try{ hostCodeEl.focus(); }catch(e){} }, 60);
-}
-
-function closeHostPanel(){ hostGateEl.classList.add('hidden'); state.hostArm=false; }
-
-function renderHostPanel(){
-  if(hostGateEl.classList.contains('hidden')) return;
-  var mine=iAmHost(), signed=!!(state.rec && state.cred);
-  hostClaimEl.classList.remove('danger');
-  if(!signed){
-    hostLeadEl.textContent='Sign in with your passkey first, then tap your name again.';
-    hostCodeEl.classList.add('hidden'); hostClaimEl.classList.add('hidden');
-    hostFineEl.textContent='';
-    return;
-  }
-  if(mine){
-    hostErrEl.textContent='';
-    hostLeadEl.textContent='You are the host on this device.';
-    hostCodeEl.classList.add('hidden'); hostClaimEl.classList.add('hidden');
-    hostFineEl.textContent='The Host badge shows next to your name on messages signed by this passkey.';
-    return;
-  }
-  if(state.hostArm && state.host){
-    hostErrEl.textContent='';
-    hostLeadEl.textContent='This room already has a host. Replacing it moves the Host badge to this device and the current host loses it.';
-    hostCodeEl.classList.add('hidden');
-    hostClaimEl.classList.remove('hidden');
-    hostClaimEl.classList.add('danger');
-    hostClaimEl.textContent='Yes, replace host';
-    hostFineEl.textContent='This cannot be undone from here.';
-    return;
-  }
-  hostLeadEl.textContent='Enter the host code for this room. It is checked on this device and never sent anywhere.';
-  hostCodeEl.classList.remove('hidden');
-  hostClaimEl.classList.remove('hidden');
-  hostClaimEl.textContent='Claim host';
-  hostFineEl.textContent='The Host badge is bound to your passkey, so it stays on this device.';
-}
-
-function submitHostCode(){
-  if(!state.rec || !state.cred){ renderHostPanel(); return; }
-  if(state.hostArm && state.host){ publishHostRecord(); return; }
-  hostErrEl.textContent='';
-  hostClaimEl.disabled=true;
-  hostCodeOk(hostCodeEl.value).then(function(ok){
-    hostClaimEl.disabled=false;
-    if(!ok){ hostErrEl.textContent='That code is not the host code.'; return; }
-    state.pendingClaim=true;
-    finishClaim();
-  }).catch(function(){ hostClaimEl.disabled=false; hostErrEl.textContent='Could not check the code here.'; });
-}
-
-/* the code matched: claim once the room's host record is known, so an occupied room is never overwritten */
-function finishClaim(){
-  if(!state.pendingClaim) return;
-  if(!state.rec || !state.cred){ state.pendingClaim=false; return; }
-  if(!state.hostReady){ if(hostErrEl) hostErrEl.textContent='Checking the room\u2026'; return; }
-  state.pendingClaim=false;
-  if(state.host && state.host.c!==state.cred){
-    state.hostArm=true; renderHostPanel(); return;
-  }
-  publishHostRecord();
-}
-
-/* retained host records arrive right after the subscribe; give them a moment before
-   treating the room as hostless, so a second claim never overwrites a real host */
-function settleHost(){
-  clearTimeout(state.hostSettleTimer);
-  state.hostSettleTimer=setTimeout(function(){
-    if(state.hostReady) return;
-    state.hostReady=true; renderHostPanel(); finishClaim();
-  }, 2500);
-}
-function verMark(m){
-  if(m.ver==='ok'){
-    var s=el('span','tick'); s.title='Signed by this person\u2019s passkey';
-    s.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" role="img" aria-label="verified"><path fill="currentColor" d="M8 1.4a6.6 6.6 0 1 0 0 13.2A6.6 6.6 0 0 0 8 1.4zm3.1 4.6-3.8 4.4a.9.9 0 0 1-1.3.06L4 8.6a.85.85 0 0 1 1.2-1.2l1.3 1.3 3.2-3.7a.85.85 0 1 1 1.4 1z"/></svg>';
-    return s;
-  }
-  if(m.ver==='wait'){ var w=el('span','verwait'); w.textContent='checking\u2026'; return w; }
-  var u=el('span','unv'); u.title='This message could not be verified against a passkey';
-  u.textContent='unverified'; return u;
+function tickEl(){
+  var s=el('span','tick');
+  s.title='Verified: this is the host';
+  s.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" role="img" aria-label="verified host"><path fill="currentColor" d="M8 1.4a6.6 6.6 0 1 0 0 13.2A6.6 6.6 0 0 0 8 1.4zm3.1 4.6-3.8 4.4a.9.9 0 0 1-1.3.06L4 8.6a.85.85 0 0 1 1.2-1.2l1.3 1.3 3.2-3.7a.85.85 0 1 1 1.4 1z"/></svg>';
+  return s;
 }
 
 var URLRE=/(https?:\/\/[^\s<>"']+)/g;
@@ -680,6 +416,13 @@ function setStatus(s){
   statusEl.textContent = s==='online' ? 'live' : (s==='offline' ? 'offline, retrying' : 'connecting');
 }
 
+function renderMe(){
+  while(meEl.firstChild) meEl.removeChild(meEl.firstChild);
+  meEl.appendChild(document.createTextNode(state.me||'\u2026'));
+  if(amHost()) meEl.appendChild(tickEl());
+  updateHostBar();
+}
+
 function render(){
   var nearBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
   var list=[]; state.msgs.forEach(function(m){ if(!state.deleted.has(m.id)) list.push(m); });
@@ -697,8 +440,8 @@ function render(){
         sep.appendChild(sepIn); logEl.appendChild(sep);
       }
       var who0 = nameOf(m);
-      var mine = !!(m.c && m.c===state.cred);
-      var grouped = !!(prev && m.ver==='ok' && prev.ver==='ok' && nameOf(prev)===who0 && prev.c===m.c
+      var mine = isMine(m);
+      var grouped = !!(prev && prev.c && m.c && prev.c===m.c && nameOf(prev)===who0
                        && (m.ts-prev.ts)<300000 && dayKey(prev.ts)===dayKey(m.ts));
       var hue = hueOf(who0);
       var row=el('div','row'+(mine?' mine':'')+(grouped?' grouped':'')+(prev&&!grouped?' start':''));
@@ -718,11 +461,11 @@ function render(){
         if(!mine){
           var who=el('span','who c'+hue); who.textContent=who0; meta.appendChild(who);
         }
-        meta.appendChild(verMark(m));
-        if(isHostMsg(m)){
-          var hl=el('span','hostlbl'); hl.textContent='Host'; hl.title='Host of this room';
-          meta.appendChild(hl);
+        if(m.ph){
+          var num=el('span','num'); num.textContent=maskPhone(m.ph); num.title='Last 4 digits of the number on this device';
+          meta.appendChild(num);
         }
+        if(isHost(m)) meta.appendChild(tickEl());
         if(state.mod){
           var del=el('button','del'); del.type='button'; del.textContent='\u2715';
           del.title='Delete this message';
@@ -754,10 +497,9 @@ jumpEl.addEventListener('click', function(){ logEl.scrollTop=logEl.scrollHeight;
 function addMsg(m){
   if(!m || !m.id) return;
   if(state.deleted.has(m.id)) return;
-  var ver = m.ver || ((m.c && m.s) ? 'wait' : 'bad');
   var cur=state.msgs.get(m.id);
-  if(cur){ cur.n=m.n||cur.n; cur.t=m.t; cur.ts=m.ts; cur.c=m.c||cur.c; cur.s=m.s||cur.s; cur.ver=ver; }
-  else state.msgs.set(m.id,{id:m.id,n:m.n||'',t:m.t,ts:m.ts,c:m.c||'',s:m.s||'',ver:ver});
+  if(cur){ cur.n=m.n||cur.n; cur.ph=m.ph||cur.ph; cur.t=m.t; cur.ts=m.ts; cur.c=m.c||cur.c; }
+  else state.msgs.set(m.id,{id:m.id,n:m.n||'',ph:m.ph||'',t:m.t,ts:m.ts,c:m.c||''});
   saveCache();
   render();
 }
@@ -785,8 +527,7 @@ function loadCache(){
     for(var i=0;i<arr.length;i++){
       var m=arr[i];
       if(m && m.id && typeof m.t==='string' && typeof m.ts==='number')
-        state.msgs.set(m.id,{id:m.id,n:String(m.n||''),t:m.t,ts:m.ts,c:String(m.c||''),s:String(m.s||''),
-          ver:(m.c&&m.s)?'wait':'bad'});
+        state.msgs.set(m.id,{id:m.id,n:String(m.n||''),ph:String(m.ph||''),t:m.t,ts:m.ts,c:String(m.c||'')});
     }
   }catch(e){}
 }
@@ -803,102 +544,81 @@ function presencePing(){
   state.client.publish(P_PRES+state.cid, JSON.stringify({n:state.me,ts:Date.now()}), {qos:0,retain:true});
 }
 
-/* ---------------- gate: passkey only ---------------- */
-function enterRoom(rec){
-  state.rec=rec; state.cred=rec.credId; state.me=rec.name;
-  meEl.textContent=rec.name;
+/* the quiet line under the header, only on the device that carries the tick */
+function updateHostBar(){
+  var bar=hostbarEl;
+  if(!bar) return;
+  while(bar.firstChild) bar.removeChild(bar.firstChild);
+  if(!amHost()){ bar.className='hostbar hidden'; return; }
+  bar.className='hostbar';
+  var txt=el('div','hbtext');
+  txt.innerHTML='<b>You are the host on this device.</b> Your number carries the verified tick.';
+  bar.appendChild(txt);
+}
+
+/* ---------------- gate ---------------- */
+function enterIdentity(o){
+  state.me=o.name; state.id=o.id; state.ph4=o.ph4;
   gateEl.classList.add('hidden');
   gateErr.textContent='';
-  publishKeyRecord(rec);
+  renderMe();
   presencePing(); updateOnline(); render();
   try{ inputEl.focus(); }catch(e){}
 }
 
-function showGate(mode){
-  state.gateMode=mode||'new';
+function showGate(){
   gateEl.classList.remove('hidden');
   gateErr.textContent='';
-  gateStep.classList.add('hidden');
   gateGo.disabled=false;
-  gateGo.textContent='Create my passkey and enter';
-  gateName.classList.remove('hidden');
-  gateName.required=true;
-  if(state.gateMode==='back'){
-    gateLead.textContent='Welcome back, '+((state.rec0&&state.rec0.name)||'')+'. Tap to enter with your passkey.';
-    gateName.classList.add('hidden'); gateName.required=false;
-    gateGo.textContent='Enter with my passkey';
-  } else if(state.gateMode==='lost'){
-    gateLead.textContent='That passkey is not on this device any more. Create a new passkey to enter. Your old messages stay in the room, but you come back as a new person. If this is a new phone, message the host first.';
-    gateGo.textContent='Create a new passkey and enter';
-  } else {
-    gateLead.textContent='This room needs a passkey. One tap, then your phone\u2019s fingerprint or face. No account, no email, no password.';
-  }
+  gateGo.textContent='Enter the room';
+  setTimeout(function(){ try{ (gateName.value?gatePhone:gateName).focus(); }catch(e){} }, 60);
 }
 
-function enterWithStored(){
-  var rec=state.rec0;
-  if(!rec || !rec.credId){ showGate('new'); return; }
-  if(!waSupported()){
-    gateErr.textContent='This browser cannot use passkeys, so the room stays closed here.';
-    return;
-  }
-  gateErr.textContent=''; gateGo.disabled=true; gateStep.classList.remove('hidden');
-  navigator.credentials.get({publicKey:{
-    challenge:crypto.getRandomValues(new Uint8Array(32)),
-    rpId:location.hostname,
-    allowCredentials:[{type:'public-key', id:unb64u(rec.credId)}],
-    userVerification:'preferred', timeout:60000
-  }}).then(function(c){
-    gateStep.classList.add('hidden'); gateGo.disabled=false;
-    if(c) enterRoom(rec); else showGate('lost');
-  }).catch(function(){
-    gateStep.classList.add('hidden'); gateGo.disabled=false; showGate('lost');
-  });
-}
-
-function createFromGate(){
+function submitGate(){
   var name=String(gateName.value||'').replace(/\s+/g,' ').trim().slice(0,24);
   if(!name){ gateErr.textContent='Type the name you want to show in the room.'; try{ gateName.focus(); }catch(e){} return; }
-  if(!waSupported()){
-    gateErr.textContent='This browser cannot make a passkey, so the room stays closed here. Open this link in Chrome on Android, or Chrome, Edge or Safari on a computer.';
-    return;
-  }
-  gateErr.textContent=''; gateGo.disabled=true; gateStep.classList.remove('hidden');
-  registerPasskey(name).then(function(rec){
-    gateStep.classList.add('hidden'); gateGo.disabled=false;
-    enterRoom(rec);
-    if(!rec.codeSeen) showCode(rec);
-  }).catch(function(err){
-    gateStep.classList.add('hidden'); gateGo.disabled=false;
-    var n=(err && err.name) || '';
-    if(n==='NotAllowedError') gateErr.textContent='No passkey was created, so the room stays closed. Tap again and approve the fingerprint or face prompt.';
-    else if(n==='InvalidStateError') gateErr.textContent='This device already has a passkey for the room. Use "Enter with my passkey", or clear this site\u2019s data and create a new one.';
-    else if(n==='SecurityError') gateErr.textContent='The browser refused a passkey for this address. Passkeys need the https:// link.';
-    else if(n==='nosupport'||n==='NotSupportedError'||n==='ConstraintError') gateErr.textContent='This browser cannot make a passkey for this room, so the room stays closed here.';
-    else gateErr.textContent='No passkey, no entry ('+(n||'unknown error')+'). Try again.';
+  var digits=normPhone(gatePhone.value);
+  if(!digits){ gateErr.textContent='Type your phone number with 10 to 15 digits, country code if you like.'; try{ gatePhone.focus(); }catch(e){} return; }
+  gateErr.textContent=''; gateGo.disabled=true;
+  hashId(digits).then(function(id){
+    var o={name:name, id:id, ph4:digits.slice(-4)};
+    saveId(o);
+    enterIdentity(o);
+    gateGo.disabled=false;
+    dropLegacy();
+  }).catch(function(){
+    gateGo.disabled=false;
+    gateErr.textContent='Could not set that up on this device. Try again.';
   });
 }
 
-codeDoneEl.addEventListener('click', function(){
-  codeGateEl.classList.add('hidden');
-  var rec=state.rec;
-  if(rec && !rec.codeSeen){
-    rec.codeSeen=true;
-    try{ idbPut(ID_KEY, rec); }catch(e){}
-  }
-  try{ inputEl.focus(); }catch(e){}
+gateForm.addEventListener('submit', function(ev){ ev.preventDefault(); submitGate(); });
+
+/* ---------------- identity sheet: tap your own name ---------------- */
+function openIdPanel(){
+  if(!state.me) return;
+  idLeadEl.textContent=state.me+' \u00b7 '+maskPhone(state.ph4);
+  idFineEl.textContent = amHost()
+    ? 'Your number carries the verified tick in this room. This device remembers you.'
+    : 'This device remembers you, so you will not type this again.';
+  idGateEl.classList.remove('hidden');
+}
+function closeIdPanel(){ idGateEl.classList.add('hidden'); }
+
+meEl.addEventListener('click', openIdPanel);
+meEl.addEventListener('keydown', function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); openIdPanel(); } });
+idCloseEl.addEventListener('click', closeIdPanel);
+idGateEl.addEventListener('click', function(ev){ if(ev.target===idGateEl) closeIdPanel(); });
+idChangeEl.addEventListener('click', function(){
+  if(!confirm('Leave this identity on this device? You will type a name and number again.')) return;
+  clearId();
+  state.me=null; state.id=null; state.ph4=''; state.alias=null;
+  closeIdPanel();
+  gateName.value=''; gatePhone.value='';
+  showGate();
 });
 
-gateForm.addEventListener('submit', function(ev){
-  ev.preventDefault();
-  if(state.gateMode==='back') enterWithStored();
-  else createFromGate();
-});
-
-composer.addEventListener('submit', function(ev){
-  ev.preventDefault();
-  send();
-});
+composer.addEventListener('submit', function(ev){ ev.preventDefault(); send(); });
 inputEl.addEventListener('keydown', function(ev){
   if(ev.key==='Enter' && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); send(); }
 });
@@ -910,21 +630,16 @@ inputEl.addEventListener('input', function(){
 function send(){
   var text=inputEl.value.replace(/\s+$/,'');
   if(!text.trim()) return;
-  if(!state.rec || !state.cred){ showGate(state.rec0?'back':'new'); return; }
+  if(!state.id || !state.me){ showGate(); return; }
   if(text.length>2000) text=text.slice(0,2000);
-  var id=Date.now().toString(36)+rnd(5), ts=Date.now(), rec=state.rec;
-  return signMessage(rec,id,ts,text).then(function(sig){
-    var payload={t:text,ts:ts,c:rec.credId,s:sig};
-    var sent=pub(P_MSG+id, JSON.stringify(payload), {qos:1,retain:true});
-    addMsg({id:id,t:text,ts:ts,c:rec.credId,s:sig,ver:'ok'});
-    inputEl.value=''; inputEl.style.height='auto';
-    logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none';
-    inputEl.focus();
-    return sent ? 'sent' : 'offline';
-  }).catch(function(){
-    alert('Could not sign this message on this device, so nothing was sent.');
-    return 'error';
-  });
+  var id=Date.now().toString(36)+rnd(5), ts=Date.now();
+  var payload={t:text, ts:ts, c:state.id, n:state.me, ph:state.ph4};
+  var sent=pub(P_MSG+id, JSON.stringify(payload), {qos:1,retain:true});
+  addMsg({id:id,t:text,ts:ts,c:state.id,n:state.me,ph:state.ph4});
+  inputEl.value=''; inputEl.style.height='auto';
+  logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none';
+  inputEl.focus();
+  return sent ? 'sent' : 'offline';
 }
 
 function onMessage(topic, payload){
@@ -935,23 +650,10 @@ function onMessage(topic, payload){
     try{
       var o=JSON.parse(p);
       if(!o || typeof o.t!=='string') return;
-      addMsg({id:id, n:String(o.n||'').slice(0,24), t:String(o.t).slice(0,2000), ts:Number(o.ts)||Date.now(),
-              c:o.c?String(o.c):'', s:o.s?String(o.s):''});
-      var stored=state.msgs.get(id);
-      if(stored){
-        verifyMsg(stored).then(function(v){
-          var cur=state.msgs.get(id);
-          if(cur && cur.ver!==v){ cur.ver=v; saveCache(); render(); }
-        });
-      }
+      addMsg({id:id, n:String(o.n||'').slice(0,24), ph:String(o.ph||'').slice(0,4),
+              t:String(o.t).slice(0,2000), ts:Number(o.ts)||Date.now(),
+              c:o.c?String(o.c):''});
     }catch(e){}
-  } else if(topic===P_HOST){
-    if(!p){ applyHostRecord(null); return; }
-    try{ applyHostRecord(JSON.parse(p)); }catch(e){}
-  } else if(topic.indexOf(P_KEY)===0){
-    var cid2=topic.slice(P_KEY.length);
-    if(!p) return;
-    try{ applyKeyRecord(cid2, JSON.parse(p)); }catch(e){}
   } else if(topic.indexOf(P_TOMB)===0){
     var id2=topic.slice(P_TOMB.length);
     if(!p) return;
@@ -984,11 +686,9 @@ function connect(){
     if(state.client!==c) return;
     state.downSince=0; state.restarts=0;
     setStatus('online');
-    c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#', P_KEY+'#', P_HOST], {qos:1}, function(){
+    c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#'], {qos:1}, function(){
       flushOutbox();
       presencePing();
-      if(state.rec) publishKeyRecord(state.rec);
-      settleHost();
     });
     presencePing();
   });
@@ -1019,7 +719,6 @@ function scheduleRestart(c, base){
   setTimeout(function(){ if(state.client===c && !c.connected) restartConn(); }, delay);
 }
 
-/* drop the socket and start a fresh one */
 function restartConn(){
   var old=state.client;
   state.client=null;
@@ -1074,21 +773,13 @@ window.addEventListener('pagehide', function(){
 setInterval(function(){ presencePing(); updateOnline(); }, 30000);
 setInterval(updateOnline, 15000);
 
-/* host code sheet: tap your own name in the header */
-meEl.addEventListener('click', function(){ openHostPanel(); });
-meEl.addEventListener('keydown', function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); openHostPanel(); } });
-hostClaimEl.addEventListener('click', submitHostCode);
-hostCloseEl.addEventListener('click', closeHostPanel);
-hostCodeEl.addEventListener('keydown', function(ev){ if(ev.key==='Enter'){ ev.preventDefault(); submitHostCode(); } });
-hostGateEl.addEventListener('click', function(ev){ if(ev.target===hostGateEl) closeHostPanel(); });
-
 /* moderator unlock */
 (function(){
   var has = (window.crypto && window.crypto.subtle && window.crypto.subtle.digest);
   function unlock(){
     document.body.classList.add('mod'); state.mod=true;
     try{ sessionStorage.setItem(K_MOD,'1'); }catch(e){}
-    render(); updateHostBar();
+    render();
   }
   document.addEventListener('keydown', function(ev){
     if(ev.key!=='m' || !ev.altKey || !ev.shiftKey) return;
@@ -1109,19 +800,25 @@ hostGateEl.addEventListener('click', function(ev){ if(ev.target===hostGateEl) cl
 
 /* test hook */
 window.__ra = { send: send, del: function(id){ deleteMsg(id, true); }, state: state, cfg: CFG,
-  register: registerPasskey, enter: enterRoom, showGate: showGate, verify: verifyMsg,
-  hostPanel: openHostPanel, submitHostCode: submitHostCode,
-  topics: {msg: P_MSG, tomb: P_TOMB, pres: P_PRES, key: P_KEY, host: P_HOST} };
+  enter: enterIdentity, showGate: showGate, openIdPanel: openIdPanel,
+  topics: {msg: P_MSG, tomb: P_TOMB, pres: P_PRES} };
 
 /* boot */
 loadCache();
 setStatus('connecting');
 render();
 connect();
-idbGet(ID_KEY).then(function(rec){
-  if(rec && rec.credId && rec.priv && rec.jwk){ state.rec0=rec; showGate('back'); }
-  else showGate('new');
-}).catch(function(){ showGate('new'); });
+hashId(CFG.hostPhone).then(function(h){ state.hostId=h; renderMe(); render(); });
+legacyRec().then(function(rec){
+  var saved=loadId();
+  if(saved && saved.id && saved.name){ enterIdentity(saved); return; }
+  if(rec && rec.credId){
+    state.alias=rec.credId;
+    if(rec.name){ try{ gateName.value=rec.name; }catch(e){} }
+    gateOld.classList.remove('hidden');
+  }
+  showGate();
+});
 })();
 </script>
 </body>
