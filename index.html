@@ -189,6 +189,8 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 .num{display:inline-flex;align-items:center;color:#7b8794;font-size:11.5px;font-weight:500;
  letter-spacing:.2px;flex:0 0 auto;font-variant-numeric:tabular-nums}
 .meName .tick{margin-left:6px;vertical-align:-2px}
+.st{flex:0 0 auto;font-size:11px;line-height:1.2;color:#8a97a3;padding-bottom:2px;white-space:nowrap}
+.st.bad{color:#b3261e}
 </style>
 </head>
 <body>
@@ -254,20 +256,72 @@ var CFG={
 var K_ID='rr.id.v2', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
 var P_MSG=CFG.ns+'/m/', P_TOMB=CFG.ns+'/x/', P_PRES=CFG.ns+'/p/';
 
-var state={ me:null, id:null, ph4:'', alias:null, hostIds:{},
+var state={ me:null, id:null, ph4:'', alias:null, hostIds:{}, outbox:[],
             msgs:new Map(), deleted:new Set(), presence:new Map(),
             status:'connecting', mod:false, cid:null, client:null,
             downSince:0, restarts:0 };
 
 /* anything written while the socket is still coming up goes out as soon as it is live */
-var outbox=[];
+var pending=[];
 function pub(topic,payload,opts){
   if(state.client && state.client.connected){ state.client.publish(topic,payload,opts); return true; }
-  outbox.push({t:topic,p:payload,o:opts}); return false;
+  pending.push({t:topic,p:payload,o:opts}); return false;
 }
-function flushOutbox(){
+function flushPending(){
   if(!state.client || !state.client.connected) return;
-  while(outbox.length){ var m=outbox.shift(); try{ state.client.publish(m.t,m.p,m.o); }catch(e){} }
+  while(pending.length){ var m=pending.shift(); try{ state.client.publish(m.t,m.p,m.o); }catch(e){} }
+}
+
+/* messages waiting to reach the room: kept in local storage so a reload cannot lose them */
+var K_OUT='rr.out.v1', ACK_MS=10000;
+function loadOutbox(){
+  try{ var a=JSON.parse(localStorage.getItem(K_OUT)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
+}
+function saveOutbox(){ try{ localStorage.setItem(K_OUT, JSON.stringify(state.outbox)); }catch(e){} }
+function dropFromOutbox(id){
+  var n=state.outbox.length;
+  state.outbox=state.outbox.filter(function(e){ return e.id!==id; });
+  if(state.outbox.length!==n) saveOutbox();
+}
+function markState(id, st){
+  var m=state.msgs.get(id);
+  if(!m || m.st===st) return;
+  m.st=st; saveCache(); render();
+}
+function markUnsent(){
+  var changed=false;
+  state.outbox.forEach(function(e){
+    var m=state.msgs.get(e.id);
+    if(m && m.st==='sending'){ m.st='failed'; changed=true; }
+  });
+  if(changed){ saveCache(); render(); }
+}
+function deliver(e){
+  var cl=state.client;
+  if(!cl || !cl.connected || e.busy) return;
+  e.busy=true;
+  var done=false;
+  var timer=setTimeout(function(){
+    if(done) return; done=true; e.busy=false; markState(e.id,'failed');
+  }, ACK_MS);
+  var payload=JSON.stringify({t:e.t, ts:e.ts, c:e.c, n:e.n, ph:e.ph});
+  try{
+    cl.publish(P_MSG+e.id, payload, {qos:1, retain:true}, function(err){
+      if(done) return; done=true; clearTimeout(timer); e.busy=false;
+      if(err){ markState(e.id,'failed'); return; }
+      markState(e.id,'sent');
+      dropFromOutbox(e.id);
+    });
+  }catch(err){ done=true; clearTimeout(timer); e.busy=false; markState(e.id,'failed'); }
+}
+function flushMessages(){
+  if(!state.client || !state.client.connected) return;
+  state.outbox.slice().forEach(deliver);
+}
+function retryMessages(){
+  if(!state.client || !state.client.connected) return;
+  state.outbox.forEach(function(e){ markState(e.id,'sending'); });
+  flushMessages();
 }
 
 var logEl=document.getElementById('log'), statusEl=document.getElementById('status'), onlineEl=document.getElementById('online'),
@@ -464,6 +518,11 @@ function render(){
       var bubble=el('div','bubble');
       var txt=el('div','txt'); appendRich(txt,m.t); bubble.appendChild(txt);
       var tm=el('span','t'); tm.textContent=hhmm(d); bubble.appendChild(tm);
+      if(mine && (m.st==='sending' || m.st==='failed')){
+        var st=el('span','st'+(m.st==='failed'?' bad':''));
+        st.textContent = m.st==='failed' ? 'not sent' : 'sending';
+        bubble.appendChild(st);
+      }
       content.appendChild(bubble);
       row.appendChild(content);
       logEl.appendChild(row);
@@ -484,8 +543,8 @@ function addMsg(m){
   if(!m || !m.id) return;
   if(state.deleted.has(m.id)) return;
   var cur=state.msgs.get(m.id);
-  if(cur){ cur.n=m.n||cur.n; cur.ph=m.ph||cur.ph; cur.t=m.t; cur.ts=m.ts; cur.c=m.c||cur.c; }
-  else state.msgs.set(m.id,{id:m.id,n:m.n||'',ph:m.ph||'',t:m.t,ts:m.ts,c:m.c||''});
+  if(cur){ cur.n=m.n||cur.n; cur.ph=m.ph||cur.ph; cur.t=m.t; cur.ts=m.ts; cur.c=m.c||cur.c; if(m.st) cur.st=m.st; }
+  else state.msgs.set(m.id,{id:m.id,n:m.n||'',ph:m.ph||'',t:m.t,ts:m.ts,c:m.c||'',st:m.st||''});
   saveCache();
   render();
 }
@@ -604,13 +663,14 @@ function send(){
   if(!state.id || !state.me){ showGate(); return; }
   if(text.length>2000) text=text.slice(0,2000);
   var id=Date.now().toString(36)+rnd(5), ts=Date.now();
-  var payload={t:text, ts:ts, c:state.id, n:state.me, ph:state.ph4};
-  var sent=pub(P_MSG+id, JSON.stringify(payload), {qos:1,retain:true});
-  addMsg({id:id,t:text,ts:ts,c:state.id,n:state.me,ph:state.ph4});
+  var entry={id:id, t:text, ts:ts, c:state.id, n:state.me, ph:state.ph4};
+  state.outbox.push(entry); saveOutbox();
+  addMsg({id:id,t:text,ts:ts,c:state.id,n:state.me,ph:state.ph4,st:'sending'});
   inputEl.value=''; inputEl.style.height='auto';
   logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none';
   inputEl.focus();
-  return sent ? 'sent' : 'offline';
+  flushMessages();
+  return 'queued';
 }
 
 function onMessage(topic, payload){
@@ -649,7 +709,7 @@ function connect(){
   if(!state.cid) state.cid='c'+rnd(10);
   var c=mqtt.connect(CFG.broker,{
     clientId:'ra-'+rnd(12),
-    clean:true, keepalive:30, reconnectPeriod:1500, connectTimeout:8000,
+    clean:true, keepalive:15, reconnectPeriod:1500, connectTimeout:8000,
     protocolVersion:4
   });
   state.client=c;
@@ -658,7 +718,8 @@ function connect(){
     state.downSince=0; state.restarts=0;
     setStatus('online');
     c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#'], {qos:1}, function(){
-      flushOutbox();
+      flushPending();
+      retryMessages();
       presencePing();
     });
     presencePing();
@@ -666,16 +727,19 @@ function connect(){
   c.on('reconnect', function(){ if(state.client===c) setStatus('connecting'); });
   c.on('close', function(){
     if(state.client!==c) return;
+    markUnsent();
     if(state.status!=='offline') setStatus('connecting');
     scheduleRestart(c, 2500);
   });
   c.on('offline', function(){
     if(state.client!==c) return;
+    markUnsent();
     setStatus('offline');
     scheduleRestart(c, 1500);
   });
   c.on('error', function(){
     if(state.client!==c) return;
+    markUnsent();
     setStatus('offline');
     scheduleRestart(c, 2500);
   });
@@ -776,6 +840,12 @@ window.__ra = { send: send, del: function(id){ deleteMsg(id, true); }, state: st
 
 /* boot */
 loadCache();
+state.outbox=loadOutbox();
+state.outbox.forEach(function(e){
+  var cur=state.msgs.get(e.id);
+  if(cur) cur.st='sending';
+  else state.msgs.set(e.id,{id:e.id,n:e.n||'',ph:e.ph||'',t:e.t,ts:e.ts,c:e.c||'',st:'sending'});
+});
 setStatus('connecting');
 render();
 connect();
