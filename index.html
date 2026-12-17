@@ -817,7 +817,7 @@ setInterval(updateOnline, 15000);
     render();
   }
   document.addEventListener('keydown', function(ev){
-    if(ev.key!=='m' || !ev.altKey || !ev.shiftKey) return;
+    if(String(ev.key).toLowerCase()!=='m' || !ev.altKey || !ev.shiftKey) return;
     var pass=prompt('Moderator passphrase');
     if(!pass) return;
     if(!has){ alert('Cannot verify in this browser.'); return; }
@@ -833,10 +833,7 @@ setInterval(updateOnline, 15000);
   try{ if(sessionStorage.getItem(K_MOD)==='1') unlock(); }catch(e){}
 })();
 
-/* test hook */
-window.__ra = { send: send, del: function(id){ deleteMsg(id, true); }, state: state, cfg: CFG,
-  enter: enterIdentity, showGate: showGate, openIdPanel: openIdPanel,
-  topics: {msg: P_MSG, tomb: P_TOMB, pres: P_PRES} };
+
 
 /* boot */
 loadCache();
