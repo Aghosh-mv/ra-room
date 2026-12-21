@@ -725,7 +725,7 @@ function restartAll(){
 var lastSend=0, sendTimes=[];
 function resizeInput(){
   inputEl.style.height='auto';
-  inputEl.style.height=Math.min(inputEl.scrollHeight,132)+'px';
+  inputEl.style.height=Math.min(inputEl.scrollHeight+2,132)+'px';
 }
 function send(){
   var text=inputEl.value.replace(/\s+$/,'');
