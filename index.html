@@ -285,7 +285,7 @@ var K_ID='rr3.id.v1', K_LOG='rr3.log.v1', K_DEAD='rr3.dead.v1', K_BAN='rr3.ban.v
 var S={
   me:null, cid:null, mod:false,
   msgs:new Map(), dead:new Set(), banned:new Set(), pres:new Map(), out:new Map(),
-  clients:{}, up:{}, historyFrom:null,
+  clients:{}, up:{}, histSub:null,
   asked:0, lastAck:0, replies:[], win:CFG.win, everUp:false, synced:false, cleaned:new Set()
 };
 
@@ -698,7 +698,10 @@ function connectBroker(b){
   c.on('connect', function(){
     S.up[b.id]=true; S.everUp=true; setStatus();
     var subs=[X+'#', B+'#', P+'#', T_REQ, T_ACK, tRep(S.cid)];
-    if(!S.historyFrom){ S.historyFrom=b.id; subs.push(H+'#'); }
+    /* history comes from two relays, not one: a broker that dropped a publish
+       still leaves the room complete, and duplicates are dropped by id */
+    if(!S.histSub){ S.histSub={}; }
+    if(!S.histSub[b.id] && Object.keys(S.histSub).length<2){ S.histSub[b.id]=1; subs.push(H+'#'); }
     try{ c.subscribe(subs, {qos:0}); }catch(e){}
     flushOut(); ping(); renderStatus();
     if(!S.synced){ S.synced=true; setTimeout(askSync, 1600); }
@@ -717,7 +720,7 @@ function restartAll(){
     try{ if(c) c.end(true); }catch(e){}
     S.up[b.id]=false;
   });
-  S.clients={}; S.historyFrom=null;
+  S.clients={}; S.histSub=null;
   connectAll();
 }
 
