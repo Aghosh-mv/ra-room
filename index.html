@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%2300a884'/%3E%3Cpath%20d='M9.5%2012.2c0-1.7%201.4-3.1%203.1-3.1h6.8c1.7%200%203.1%201.4%203.1%203.1v4.6c0%201.7-1.4%203.1-3.1%203.1h-4.3L11%2023v-3.1h-.4c-1.7%200-3.1-1.4-3.1-3.1z'%20fill='%23fff'/%3E%3C/svg%3E">
-<meta name="description" content="Group chat for researchackathon. A name and a phone number, no account.">
+<meta name="description" content="Group chat for researchackathon. Pick a name and you are in: no account, no email.">
 <title>researchackathon · room</title>
 <style>
 :root{
@@ -191,21 +191,33 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 .meName .tick{margin-left:6px;vertical-align:-2px}
 .st{flex:0 0 auto;font-size:11px;line-height:1.2;color:#8a97a3;padding-bottom:2px;white-space:nowrap}
 .st.bad{color:#b3261e}
+.loadmore{display:block;margin:6px auto 14px;background:#fff;border:1px solid var(--line);
+ color:#3d4c57;border-radius:999px;padding:7px 16px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.loadmore:hover{background:#f7f9fa;border-color:#dbe1e7}
+.toast{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);max-width:86%;
+ background:#111b21;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;line-height:1.35;
+ opacity:0;transition:opacity .18s;pointer-events:none;z-index:6;text-align:center}
+.toast.on{opacity:.94}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+ height:100%;min-height:180px;color:#8a97a3;font-size:13.5px;text-align:center;padding:0 24px}
+.empty b{display:block;color:#5d6b76;font-size:15px;font-weight:650;margin-bottom:2px}
 </style>
 </head>
 <body>
+
 <div id="app">
   <header>
     <div class="brand">
       <div class="title">researchackathon</div>
       <div class="sub"><span id="status" class="pill">connecting</span><span id="online"></span></div>
     </div>
-    <span id="meName" class="meName" role="button" tabindex="0">…</span>
+    <button id="meName" class="meName" type="button">…</button>
   </header>
   <div id="log"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <button id="jump" type="button">New messages</button>
   <form id="composer">
-    <textarea id="input" rows="1" maxlength="2000" placeholder="Message the room" enterkeyhint="send" autocomplete="off"></textarea>
+    <textarea id="input" rows="1" maxlength="1000" placeholder="Message the room" enterkeyhint="send" autocomplete="off"></textarea>
     <button id="send" type="submit" aria-label="Send">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.3 20.6 21.4 12 3.3 3.4v6.7L15 12 3.3 13.9z"/></svg>
     </button>
@@ -219,124 +231,68 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
     </div>
     <h1 id="gateTitle">researchackathon</h1>
     <form id="gateForm" autocomplete="on">
-      <input id="gateName" maxlength="24" placeholder="Name" aria-label="Name" autocapitalize="words" spellcheck="false" autocomplete="name" required>
-      <input id="gatePhone" type="tel" inputmode="tel" maxlength="20" placeholder="Phone number" aria-label="Phone number" autocomplete="tel" required>
+      <input id="gateName" maxlength="24" placeholder="Your name" aria-label="Your name" autocapitalize="words" spellcheck="false" autocomplete="nickname" required>
       <button type="submit" id="gateGo">Enter the room</button>
     </form>
     <p class="err" id="gateErr" role="alert"></p>
+    <p class="fine">No account and no email. The name stays on this device; everyone in the room sees it.</p>
   </div>
 </div>
 
-<noscript><div class="gate"><div class="gatecard"><h1>JavaScript needed</h1></div></div></noscript>
-
-<div class="gate hidden" id="idGate" role="dialog" aria-modal="true" aria-labelledby="idTitle">
+<div class="gate hidden" id="idGate" role="dialog" aria-modal="true" aria-labelledby="idLead">
   <div class="gatecard">
     <div class="mark" aria-hidden="true">
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.6" r="3.6"/><path d="M4.8 20c.6-3.6 3.6-5.7 7.2-5.7s6.6 2.1 7.2 5.7"/></svg>
     </div>
     <p class="lead" id="idLead">—</p>
-    <button type="button" id="idChange" class="ghostbtn">Use a different name or number</button>
+    <button type="button" id="idRename" class="ghostbtn">Change name</button>
+    <button type="button" id="idMod" class="ghostbtn">Moderator</button>
     <button type="button" id="idClose">Close</button>
   </div>
 </div>
+
+<noscript><div class="gate"><div class="gatecard"><h1>JavaScript needed</h1></div></div></noscript>
 
 <script src="./mqtt.min.js"></script>
 <script>
 (function(){
 'use strict';
 
+/* ---------------------------------------------------------------- config */
 var CFG={
-  broker:'wss://broker.hivemq.com:8884/mqtt',
-  room:'ra-room-2k9m4x',
-  ns:'raroom2/2k9m4x',
-  /* the host's numbers are not stored here: these are SHA-256 ids of them */
-  hostIds:['3739e51f1bddaef510676aa5','11103796780dbfd31526c56f'],
-  modHash:'d7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630'
+  ns:'raroom3/2k9m4x',
+  brokers:[
+    {id:'hivemq', url:'wss://broker.hivemq.com:8884/mqtt', rc:2000},
+    {id:'emqx',   url:'wss://broker.emqx.io:8084/mqtt',    rc:2600},
+    {id:'shiftr', url:'wss://public.cloud.shiftr.io',      rc:3200, opts:{username:'public',password:'public'}}
+  ],
+  /* SHA-256 of the room's moderator passphrase. The passphrase itself is not in this file. */
+  modHash:'d7a05eb2b42d55813c6eb1da4d512a0f809b6e507397e0d650465d6f72990630',
+  maxLen:1000, win:150, maxStore:1500, chunk:20
 };
-var K_ID='rr.id.v2', K_MOD='rr.mod.v1', K_CACHE='rr.cache.v1';
-var P_MSG=CFG.ns+'/m/', P_TOMB=CFG.ns+'/x/', P_PRES=CFG.ns+'/p/';
 
-var state={ me:null, id:null, ph4:'', alias:null, hostIds:{}, outbox:[],
-            msgs:new Map(), deleted:new Set(), presence:new Map(),
-            status:'connecting', mod:false, cid:null, client:null,
-            downSince:0, restarts:0 };
+var NS=CFG.ns;
+var H=NS+'/h/', X=NS+'/x/', B=NS+'/b/', P=NS+'/p/', SR=NS+'/s/rep/';
+var T_REQ=NS+'/s/req', T_ACK=NS+'/s/ack';
+function tMsg(id){ return H+id; }
+function tTomb(id){ return X+id; }
+function tBan(cid){ return B+cid; }
+function tPres(cid){ return P+cid; }
+function tRep(cid){ return SR+cid; }
 
-/* anything written while the socket is still coming up goes out as soon as it is live */
-var pending=[];
-function pub(topic,payload,opts){
-  if(state.client && state.client.connected){ state.client.publish(topic,payload,opts); return true; }
-  pending.push({t:topic,p:payload,o:opts}); return false;
-}
-function flushPending(){
-  if(!state.client || !state.client.connected) return;
-  while(pending.length){ var m=pending.shift(); try{ state.client.publish(m.t,m.p,m.o); }catch(e){} }
-}
+var K_ID='rr3.id.v1', K_LOG='rr3.log.v1', K_DEAD='rr3.dead.v1', K_BAN='rr3.ban.v1', K_OUT='rr3.out.v1', K_MOD='rr3.mod.v1';
 
-/* messages waiting to reach the room: kept in local storage so a reload cannot lose them */
-var K_OUT='rr.out.v1', ACK_MS=10000;
-function loadOutbox(){
-  try{ var a=JSON.parse(localStorage.getItem(K_OUT)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; }
-}
-function saveOutbox(){ try{ localStorage.setItem(K_OUT, JSON.stringify(state.outbox)); }catch(e){} }
-function dropFromOutbox(id){
-  var n=state.outbox.length;
-  state.outbox=state.outbox.filter(function(e){ return e.id!==id; });
-  if(state.outbox.length!==n) saveOutbox();
-}
-function markState(id, st){
-  var m=state.msgs.get(id);
-  if(!m || m.st===st) return;
-  m.st=st; saveCache(); render();
-}
-function markUnsent(){
-  var changed=false;
-  state.outbox.forEach(function(e){
-    var m=state.msgs.get(e.id);
-    if(m && m.st==='sending'){ m.st='failed'; changed=true; }
-  });
-  if(changed){ saveCache(); render(); }
-}
-function deliver(e){
-  var cl=state.client;
-  if(!cl || !cl.connected || e.busy) return;
-  e.busy=true;
-  var done=false;
-  var timer=setTimeout(function(){
-    if(done) return; done=true; e.busy=false; markState(e.id,'failed');
-  }, ACK_MS);
-  var payload=JSON.stringify({t:e.t, ts:e.ts, c:e.c, n:e.n, ph:e.ph});
-  try{
-    cl.publish(P_MSG+e.id, payload, {qos:1, retain:true}, function(err){
-      if(done) return; done=true; clearTimeout(timer); e.busy=false;
-      if(err){ markState(e.id,'failed'); return; }
-      markState(e.id,'sent');
-      dropFromOutbox(e.id);
-    });
-  }catch(err){ done=true; clearTimeout(timer); e.busy=false; markState(e.id,'failed'); }
-}
-function flushMessages(){
-  if(!state.client || !state.client.connected) return;
-  state.outbox.slice().forEach(deliver);
-}
-function retryMessages(){
-  if(!state.client || !state.client.connected) return;
-  state.outbox.forEach(function(e){ markState(e.id,'sending'); });
-  flushMessages();
-}
+var S={
+  me:null, cid:null, mod:false,
+  msgs:new Map(), dead:new Set(), banned:new Set(), pres:new Map(), out:new Map(),
+  clients:{}, up:{}, histSub:null,
+  asked:0, lastAck:0, replies:[], win:CFG.win, everUp:false, synced:false, cleaned:new Set()
+};
 
-var logEl=document.getElementById('log'), statusEl=document.getElementById('status'), onlineEl=document.getElementById('online'),
-    meEl=document.getElementById('meName'), inputEl=document.getElementById('input'),
-    sendEl=document.getElementById('send'), jumpEl=document.getElementById('jump'),
-    gateEl=document.getElementById('gate'), gateForm=document.getElementById('gateForm'),
-    gateName=document.getElementById('gateName'), gatePhone=document.getElementById('gatePhone'),
-    composer=document.getElementById('composer'),
-    gateErr=document.getElementById('gateErr'), gateGo=document.getElementById('gateGo'),
-    idGateEl=document.getElementById('idGate'), idLeadEl=document.getElementById('idLead'),
-    idChangeEl=document.getElementById('idChange'), idCloseEl=document.getElementById('idClose');
-
+/* ---------------------------------------------------------------- helpers */
 function el(tag, cls){ var n=document.createElement(tag); if(cls) n.className=cls; return n; }
-function rnd(n){ var s=''; var a='abcdefghijklmnopqrstuvwxyz0123456789';
-  for(var i=0;i<n;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
+function rnd(n){ var s='', a='abcdefghijklmnopqrstuvwxyz0123456789';
+  for(var i=0;i<n;i++) s+=a.charAt(Math.floor(Math.random()*a.length)); return s; }
 function dayKey(ts){ var d=new Date(ts); return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate(); }
 function dayLabel(d){
   var t=new Date(), y=new Date(t.getTime()-86400000);
@@ -356,85 +312,22 @@ function hueOf(name){
   return h%6;
 }
 
-/* ---------------- identity: a name and a phone number, remembered here ----------------
-   No passkey, no password, no proof of number ownership. The number is typed once on this
-   device and kept in local storage; only its last 4 digits ever go to the room. The id is a
-   hash of the number, so the same number is the same person on any device, and the host's
-   number is the only one that carries the verified tick. */
+var logEl=document.getElementById('log'), statusEl=document.getElementById('status'),
+    onlineEl=document.getElementById('online'), meEl=document.getElementById('meName'),
+    inputEl=document.getElementById('input'), jumpEl=document.getElementById('jump'),
+    toastEl=document.getElementById('toast'),
+    gateEl=document.getElementById('gate'), gateForm=document.getElementById('gateForm'),
+    gateName=document.getElementById('gateName'), gateErr=document.getElementById('gateErr'),
+    gateGo=document.getElementById('gateGo'),
+    idGateEl=document.getElementById('idGate'), idLeadEl=document.getElementById('idLead'),
+    idRenameEl=document.getElementById('idRename'), idModEl=document.getElementById('idMod'),
+    idCloseEl=document.getElementById('idClose');
 
-function normPhone(raw){
-  var d=String(raw||'').replace(/\D/g,'');
-  if(d.length===11 && d.charAt(0)==='0') d=d.slice(1);
-  if(d.length===10 && /^[6-9]/.test(d)) d='91'+d;
-  if(d.length>=11 && d.length<=15) return d;
-  return '';
-}
-function maskPhone(last4){ return '\u2022\u2022\u2022\u2022 '+String(last4||''); }
-
-function hashIdFallback(s){
-  var h1=0x811c9dc5, h2=0x1000193;
-  for(var i=0;i<s.length;i++){
-    h1=((h1^s.charCodeAt(i))*16777619)>>>0;
-    h2=((h2*31)+s.charCodeAt(i))>>>0;
-  }
-  return ('00000000'+h1.toString(16)).slice(-8)+('00000000'+h2.toString(16)).slice(-8);
-}
-function hashId(digits){
-  var s='ra2|id|'+digits;
-  if(window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder){
-    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)).then(function(d){
-      var b=new Uint8Array(d), out='';
-      for(var i=0;i<12;i++) out+=('0'+b[i].toString(16)).slice(-2);
-      return out;
-    }).catch(function(){ return hashIdFallback(s); });
-  }
-  return Promise.resolve(hashIdFallback(s));
-}
-
-function loadId(){
-  try{
-    var raw=localStorage.getItem(K_ID);
-    if(!raw) return null;
-    var o=JSON.parse(raw);
-    if(o && o.name && o.id) return o;
-  }catch(e){}
-  return null;
-}
-function saveId(o){ try{ localStorage.setItem(K_ID, JSON.stringify(o)); }catch(e){} }
-function clearId(){ try{ localStorage.removeItem(K_ID); }catch(e){} }
-
-/* people who joined with a passkey earlier: we only read the stored name to greet them */
-function legacyRec(){
-  return new Promise(function(res){
-    try{
-      if(!window.indexedDB) return res(null);
-      var r=indexedDB.open('rr-identity');
-      r.onupgradeneeded=function(){};
-      r.onerror=function(){ res(null); };
-      r.onsuccess=function(){
-        var db=r.result;
-        try{
-          if(!db.objectStoreNames.contains('id')){ db.close(); return res(null); }
-          var t=db.transaction('id','readonly').objectStore('id').get('me');
-          t.onsuccess=function(){ var v=t.result; db.close(); res(v||null); };
-          t.onerror=function(){ db.close(); res(null); };
-        }catch(e){ db.close(); res(null); }
-      };
-    }catch(e){ res(null); }
-  });
-}
-function dropLegacy(){ try{ if(window.indexedDB) indexedDB.deleteDatabase('rr-identity'); }catch(e){} }
-
-function amHost(){ return !!(state.id && state.hostIds && state.hostIds[state.id]); }
-function isMine(m){ return !!(m && m.c && (m.c===state.id || (state.alias && m.c===state.alias))); }
-function isHost(m){ return !!(m && m.c && state.hostIds && state.hostIds[m.c]); }
-function nameOf(m){ return (m && m.n) || 'guest'; }
-
-function tickEl(){
-  var s=el('span','tick');
-  s.title='Verified: this is the host';
-  s.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" role="img" aria-label="verified host"><path fill="currentColor" d="M8 1.4a6.6 6.6 0 1 0 0 13.2A6.6 6.6 0 0 0 8 1.4zm3.1 4.6-3.8 4.4a.9.9 0 0 1-1.3.06L4 8.6a.85.85 0 0 1 1.2-1.2l1.3 1.3 3.2-3.7a.85.85 0 1 1 1.4 1z"/></svg>';
-  return s;
+var toastT=0;
+function toast(msg){
+  toastEl.textContent=msg; toastEl.classList.add('on');
+  clearTimeout(toastT);
+  toastT=setTimeout(function(){ toastEl.classList.remove('on'); },2600);
 }
 
 var URLRE=/(https?:\/\/[^\s<>"']+)/g;
@@ -454,409 +347,587 @@ function appendRich(node, text){
   if(last<text.length) node.appendChild(document.createTextNode(text.slice(last)));
 }
 
-function setStatus(s){
-  state.status=s;
-  statusEl.className='pill'+(s==='online'?' online':(s==='offline'?' offline':''));
-  statusEl.textContent = s==='online' ? 'live' : (s==='offline' ? 'offline, retrying' : 'connecting');
+function tickEl(){
+  var s=el('span','tick');
+  s.title='Host';
+  s.innerHTML='<svg viewBox="0 0 16 16" width="14" height="14" role="img" aria-label="host"><path fill="currentColor" d="M8 1.4a6.6 6.6 0 1 0 0 13.2A6.6 6.6 0 0 0 8 1.4zm3.1 4.6-3.8 4.4a.9.9 0 0 1-1.3.06L4 8.6a.85.85 0 0 1 1.2-1.2l1.3 1.3 3.2-3.7a.85.85 0 1 1 1.4 1z"/></svg>';
+  return s;
+}
+
+/* ---------------------------------------------------------------- storage */
+var saveT=0;
+function scheduleSave(){ if(saveT) return; saveT=setTimeout(function(){ saveT=0; saveNow(); },700); }
+function saveNow(){
+  try{
+    var arr=[]; S.msgs.forEach(function(m){ arr.push([m.id,m.t,m.c,m.n,m.b,m.k?1:0]); });
+    arr.sort(function(a,b){ return a[1]-b[1]; });
+    if(arr.length>CFG.maxStore) arr=arr.slice(arr.length-CFG.maxStore);
+    localStorage.setItem(K_LOG, JSON.stringify(arr));
+    localStorage.setItem(K_DEAD, JSON.stringify(Array.from(S.dead).slice(-800)));
+    localStorage.setItem(K_BAN, JSON.stringify(Array.from(S.banned).slice(-200)));
+    var o=[]; S.out.forEach(function(e){ o.push({id:e.id,t:e.t,c:e.c,n:e.n,b:e.b}); });
+    localStorage.setItem(K_OUT, JSON.stringify(o));
+  }catch(e){}
+}
+function loadNow(){
+  try{
+    var arr=JSON.parse(localStorage.getItem(K_LOG)||'[]');
+    if(Array.isArray(arr)) arr.forEach(function(a){
+      if(!a||!a[0]) return;
+      S.msgs.set(String(a[0]), {id:String(a[0]), t:Number(a[1])||0, c:String(a[2]||''),
+        n:String(a[3]||''), b:String(a[4]||''), k:a[5]?1:0, st:''});
+    });
+    var d=JSON.parse(localStorage.getItem(K_DEAD)||'[]');
+    if(Array.isArray(d)) d.forEach(function(x){ S.dead.add(String(x)); });
+    var b=JSON.parse(localStorage.getItem(K_BAN)||'[]');
+    if(Array.isArray(b)) b.forEach(function(x){ S.banned.add(String(x)); });
+    var o=JSON.parse(localStorage.getItem(K_OUT)||'[]');
+    if(Array.isArray(o)) o.forEach(function(e){
+      if(e&&e.id) S.out.set(String(e.id), {id:String(e.id),t:Number(e.t)||0,c:String(e.c||''),n:String(e.n||''),b:String(e.b||'')});
+    });
+  }catch(e){}
+}
+function ident(){ try{ return JSON.parse(localStorage.getItem(K_ID)||'null'); }catch(e){ return null; } }
+function saveIdent(o){ try{ localStorage.setItem(K_ID, JSON.stringify(o)); }catch(e){} }
+
+/* ---------------------------------------------------------------- messages */
+function addMsg(r){
+  if(!r||!r.id) return false;
+  if(S.dead.has(r.id)) return false;
+  if(r.c && S.banned.has(r.c)) return false;
+  var cur=S.msgs.get(r.id);
+  if(cur){
+    var ch=false;
+    if(r.n && r.n!==cur.n){ cur.n=r.n; ch=true; }
+    if(typeof r.b==='string' && r.b!==cur.b){ cur.b=r.b; ch=true; }
+    if(r.t && r.t!==cur.t){ cur.t=r.t; ch=true; }
+    if(r.c && r.c!==cur.c){ cur.c=r.c; ch=true; }
+    if(r.k) cur.k=1;
+    return ch;
+  }
+  S.msgs.set(r.id,{id:r.id, n:String(r.n||'').slice(0,24), b:String(r.b||'').slice(0,CFG.maxLen),
+    t:Number(r.t)||Date.now(), c:String(r.c||''), k:r.k?1:0, st:r.st||''});
+  return true;
+}
+function kill(id){
+  if(!id) return;
+  S.dead.add(id);
+  if(S.msgs.delete(id)){ scheduleRender(); scheduleSave(); }
+}
+
+var dirty=false;
+function scheduleRender(){
+  if(dirty) return; dirty=true;
+  setTimeout(function(){ dirty=false; render(); },40);
+}
+
+function onlineCount(){
+  var now=Date.now(), n=0;
+  S.pres.forEach(function(p,cid){
+    if(now-p.ts>120000){ S.pres.delete(cid); return; }
+    if(cid!==S.cid) n++;
+  });
+  if(S.me) n++;
+  return n;
+}
+function renderStatus(){
+  var n=onlineCount();
+  onlineEl.textContent = n>1 ? (n+' online') : (n===1 ? '1 online' : '');
+  setStatus();
+}
+function setStatus(){
+  var up=0;
+  CFG.brokers.forEach(function(b){ if(S.up[b.id]) up++; });
+  var total=CFG.brokers.length;
+  statusEl.title = up+' of '+total+' relays connected';
+  if(up===0){
+    if(!S.everUp){ statusEl.className='pill'; statusEl.textContent='connecting'; }
+    else { statusEl.className='pill offline'; statusEl.textContent='offline, retrying'; }
+  } else if(up<total){
+    statusEl.className='pill'; statusEl.textContent='live';
+  } else {
+    statusEl.className='pill online'; statusEl.textContent='live';
+  }
 }
 
 function renderMe(){
   while(meEl.firstChild) meEl.removeChild(meEl.firstChild);
-  meEl.appendChild(document.createTextNode(state.me||'\u2026'));
-  if(amHost()) meEl.appendChild(tickEl());
+  meEl.appendChild(document.createTextNode(S.me||'…'));
+  if(S.mod) meEl.appendChild(tickEl());
 }
 
+var keepAnchor=false;
 function render(){
-  var nearBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 80;
-  var list=[]; state.msgs.forEach(function(m){ if(!state.deleted.has(m.id)) list.push(m); });
-  list.sort(function(a,b){ return a.ts-b.ts || (a.id<b.id?-1:1); });
+  var near = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 90;
+  var prevH = logEl.scrollHeight, prevT = logEl.scrollTop;
+  var list=[];
+  S.msgs.forEach(function(m){ if(!S.dead.has(m.id) && !(m.c && S.banned.has(m.c))) list.push(m); });
+  list.sort(function(a,b){ return a.t-b.t || (a.id<b.id?-1:1); });
+  var hidden = list.length>S.win ? list.length-S.win : 0;
+  var shown = hidden ? list.slice(hidden) : list;
+
   while(logEl.firstChild) logEl.removeChild(logEl.firstChild);
-  if(list.length){
-    var prev=null;
-    for(var i=0;i<list.length;i++){
-      var m=list[i], d=new Date(m.ts);
-      if(!prev || dayKey(prev.ts)!==dayKey(m.ts)){
-        var sep=el('div','sep'), sepIn=el('span'); sepIn.textContent=dayLabel(d);
-        sep.appendChild(sepIn); logEl.appendChild(sep);
-      }
-      var who0 = nameOf(m);
-      var mine = isMine(m);
-      var grouped = !!(prev && prev.c && m.c && prev.c===m.c && nameOf(prev)===who0
-                       && (m.ts-prev.ts)<300000 && dayKey(prev.ts)===dayKey(m.ts));
-      var hue = hueOf(who0);
-      var row=el('div','row'+(mine?' mine':'')+(grouped?' grouped':'')+(prev&&!grouped?' start':''));
 
-      if(!mine){
-        var avcol=el('div','avcol');
-        if(!grouped){
-          var av=el('div','av c'+hue); av.textContent=initials(who0);
-          av.title=who0; avcol.appendChild(av);
-        }
-        row.appendChild(avcol);
-      }
-
-      var content=el('div','content');
-      if(!grouped){
-        var meta=el('div','meta');
-        if(!mine){
-          var who=el('span','who c'+hue); who.textContent=who0; meta.appendChild(who);
-        }
-        if(m.ph){
-          var num=el('span','num'); num.textContent=maskPhone(m.ph); num.title='Last 4 digits of the number on this device';
-          meta.appendChild(num);
-        }
-        if(isHost(m)) meta.appendChild(tickEl());
-        if(state.mod){
-          var del=el('button','del'); del.type='button'; del.textContent='\u2715';
-          del.title='Delete this message';
-          del.setAttribute('data-id',m.id);
-          meta.appendChild(del);
-        }
-        content.appendChild(meta);
-      }
-
-      var bubble=el('div','bubble');
-      var txt=el('div','txt'); appendRich(txt,m.t); bubble.appendChild(txt);
-      var tm=el('span','t'); tm.textContent=hhmm(d); bubble.appendChild(tm);
-      if(mine && (m.st==='sending' || m.st==='failed')){
-        var st=el('span','st'+(m.st==='failed'?' bad':''));
-        st.textContent = m.st==='failed' ? 'not sent' : 'sending';
-        bubble.appendChild(st);
-      }
-      content.appendChild(bubble);
-      row.appendChild(content);
-      logEl.appendChild(row);
-      prev=m;
-    }
+  if(hidden){
+    var step=Math.min(hidden,CFG.win);
+    var lm=el('button','loadmore');
+    lm.type='button';
+    lm.textContent='Show '+step+' earlier message'+(step===1?'':'s');
+    lm.addEventListener('click', function(){ keepAnchor=true; S.win+=CFG.win; render(); });
+    logEl.appendChild(lm);
   }
-  if(nearBottom) logEl.scrollTop=logEl.scrollHeight; else jumpEl.style.display='block';
-  if(nearBottom) jumpEl.style.display='none';
-}
 
-logEl.addEventListener('click', function(ev){
-  var b=ev.target.closest ? ev.target.closest('.del') : null;
-  if(b){ ev.preventDefault(); deleteMsg(b.getAttribute('data-id')); }
-});
-jumpEl.addEventListener('click', function(){ logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none'; });
+  if(!shown.length){
+    var emp=el('div','empty');
+    var eb=el('b'); eb.textContent='The room is open';
+    emp.appendChild(eb);
+    emp.appendChild(document.createTextNode('No messages yet. Say something.'));
+    logEl.appendChild(emp);
+  }
 
-function addMsg(m){
-  if(!m || !m.id) return;
-  if(state.deleted.has(m.id)) return;
-  var cur=state.msgs.get(m.id);
-  if(cur){ cur.n=m.n||cur.n; cur.ph=m.ph||cur.ph; cur.t=m.t; cur.ts=m.ts; cur.c=m.c||cur.c; if(m.st) cur.st=m.st; }
-  else state.msgs.set(m.id,{id:m.id,n:m.n||'',ph:m.ph||'',t:m.t,ts:m.ts,c:m.c||'',st:m.st||''});
-  saveCache();
-  render();
-}
-
-function deleteMsg(id, skipConfirm){
-  if(!id) return;
-  if(!skipConfirm && !confirm('Delete this message for everyone?')) return;
-  state.deleted.add(id); state.msgs.delete(id); saveCache(); render();
-  pub(P_MSG+id,'',{qos:1,retain:true});
-  pub(P_TOMB+id,JSON.stringify({d:1,ts:Date.now()}),{qos:1,retain:true});
-}
-
-function saveCache(){
-  try{
-    var arr=[]; state.msgs.forEach(function(m){ arr.push(m); });
-    arr.sort(function(a,b){ return a.ts-b.ts; });
-    if(arr.length>400) arr=arr.slice(arr.length-400);
-    localStorage.setItem(K_CACHE, JSON.stringify(arr));
-  }catch(e){}
-}
-function loadCache(){
-  try{
-    var raw=localStorage.getItem(K_CACHE); if(!raw) return;
-    var arr=JSON.parse(raw); if(!arr || !arr.length) return;
-    for(var i=0;i<arr.length;i++){
-      var m=arr[i];
-      if(m && m.id && typeof m.t==='string' && typeof m.ts==='number')
-        state.msgs.set(m.id,{id:m.id,n:String(m.n||''),ph:String(m.ph||''),t:m.t,ts:m.ts,c:String(m.c||'')});
+  var prev=null;
+  for(var i=0;i<shown.length;i++){
+    var m=shown[i], d=new Date(m.t||Date.now());
+    if(!prev || dayKey(prev.t)!==dayKey(m.t)){
+      var sep=el('div','sep'), sepIn=el('span');
+      sepIn.textContent=dayLabel(d);
+      sep.appendChild(sepIn); logEl.appendChild(sep);
     }
-  }catch(e){}
+    var who=String(m.n||'guest');
+    var mine=!!(m.c && m.c===S.cid);
+    var grouped=!!(prev && prev.c && m.c && prev.c===m.c && (m.t-prev.t)<300000 && dayKey(prev.t)===dayKey(m.t));
+    var hue=hueOf(who);
+    var row=el('div','row'+(mine?' mine':'')+(grouped?' grouped':'')+(prev&&!grouped?' start':''));
+
+    if(!mine){
+      var avcol=el('div','avcol');
+      if(!grouped){
+        var av=el('div','av c'+hue); av.textContent=initials(who); av.title=who;
+        avcol.appendChild(av);
+      }
+      row.appendChild(avcol);
+    }
+
+    var content=el('div','content');
+    if(!grouped){
+      var meta=el('div','meta');
+      if(!mine){
+        var w=el('span','who c'+hue); w.textContent=who; meta.appendChild(w);
+      }
+      if(m.k) meta.appendChild(tickEl());
+      if(S.mod){
+        var del=el('button','del'); del.type='button'; del.textContent='✕';
+        del.title='Delete this message'; del.setAttribute('data-id',m.id);
+        meta.appendChild(del);
+        if(m.c && !mine){
+          var ban=el('button','del'); ban.type='button'; ban.textContent='⊘';
+          ban.title='Hide every message from this person'; ban.setAttribute('data-ban',m.c);
+          meta.appendChild(ban);
+        }
+      }
+      content.appendChild(meta);
+    }
+
+    var bubble=el('div','bubble');
+    var txt=el('div','txt'); appendRich(txt, String(m.b||'')); bubble.appendChild(txt);
+    var tm=el('span','t'); tm.textContent=hhmm(d); bubble.appendChild(tm);
+    if(mine && m.st==='sending'){
+      var st=el('span','st'); st.textContent='sending'; bubble.appendChild(st);
+    }
+    content.appendChild(bubble);
+    row.appendChild(content);
+    logEl.appendChild(row);
+    prev=m;
+  }
+
+  if(keepAnchor){ logEl.scrollTop = logEl.scrollHeight - prevH + prevT; keepAnchor=false; }
+  else if(near){ logEl.scrollTop=logEl.scrollHeight; }
+  jumpEl.style.display = near ? 'none' : 'block';
 }
 
-function updateOnline(){
-  var now=Date.now(), n=0;
-  state.presence.forEach(function(p,i){ if(now-p.ts>90000) state.presence.delete(i); else n++; });
-  if(state.me && !state.presence.has(state.cid)) n++;
-  onlineEl.textContent = n>1 ? (n+' online') : (n===1 ? '1 online' : '');
+/* ---------------------------------------------------------------- transport */
+function pubAll(topic, payload, opts){
+  var n=0;
+  CFG.brokers.forEach(function(b){
+    var c=S.clients[b.id];
+    if(!c||!c.connected) return;
+    try{ c.publish(topic, payload, opts||{qos:0}); n++; }catch(e){}
+  });
+  return n;
 }
 
-function presencePing(){
-  if(!state.client || !state.client.connected || !state.me || !state.cid) return;
-  state.client.publish(P_PRES+state.cid, JSON.stringify({n:state.me,ts:Date.now()}), {qos:0,retain:true});
+function flushOut(){
+  S.out.forEach(function(e){
+    if(e.busy) return;
+    var payload=JSON.stringify({v:3,t:e.t,c:e.c,n:e.n,b:e.b,k:S.mod?1:0});
+    var n=0, acked=false;
+    CFG.brokers.forEach(function(b){
+      var c=S.clients[b.id];
+      if(!c||!c.connected) return;
+      n++;
+      try{
+        c.publish(tMsg(e.id), payload, {qos:1,retain:true}, function(err){
+          if(err||acked) return;
+          acked=true;
+          var m=S.msgs.get(e.id); if(m) m.st='sent';
+          S.out.delete(e.id);
+          scheduleSave(); scheduleRender();
+        });
+      }catch(err){}
+    });
+    if(n){ e.busy=true; setTimeout(function(){ e.busy=false; },10000); }
+  });
 }
 
-/* ---------------- gate ---------------- */
-function enterIdentity(o){
-  state.me=o.name; state.id=o.id; state.ph4=o.ph4;
-  gateEl.classList.add('hidden');
-  gateErr.textContent='';
-  renderMe();
-  presencePing(); updateOnline(); render();
+function ping(){
+  if(!S.cid||!S.me) return;
+  pubAll(tPres(S.cid), JSON.stringify({n:S.me,ts:Date.now()}), {qos:0,retain:true});
+}
+
+function askSync(){
+  if(!S.cid) return;
+  var now=Date.now();
+  if(now-S.asked<20000) return;
+  S.asked=now;
+  var newest=0;
+  S.msgs.forEach(function(m){ if(m.t>newest) newest=m.t; });
+  pubAll(T_REQ, JSON.stringify({c:S.cid,since:newest}), {qos:0});
+}
+
+function onReq(str){
+  var o; try{ o=JSON.parse(str); }catch(e){ return; }
+  if(!o||!o.c||o.c===S.cid) return;
+  var since=Number(o.since)||0;
+  var list=[];
+  S.msgs.forEach(function(m){
+    if(m.t>=since && !S.dead.has(m.id) && !(m.c && S.banned.has(m.c))) list.push(m);
+  });
+  if(!list.length) return;
+  list.sort(function(a,b){ return a.t-b.t; });
+  if(list.length>120) list=list.slice(list.length-120);
+  var chunks=[];
+  for(var i=0;i<list.length;i+=CFG.chunk) chunks.push(list.slice(i,i+CFG.chunk));
+  if(chunks.length>6) chunks=chunks.slice(chunks.length-6);
+  var job={to:o.c,done:false};
+  S.replies.push(job);
+  if(S.replies.length>40) S.replies=S.replies.slice(-40);
+  setTimeout(function(){
+    if(job.done) return;
+    job.done=true;
+    for(var k=0;k<chunks.length;k++){
+      var mm=chunks[k].map(function(x){ return [x.id,x.t,x.c,x.n,x.b,x.k?1:0]; });
+      pubAll(tRep(o.c), JSON.stringify({to:o.c,i:k,n:chunks.length,m:mm}), {qos:0});
+    }
+  }, 400+Math.random()*2200);
+}
+
+function onRep(str){
+  var o; try{ o=JSON.parse(str); }catch(e){ return; }
+  if(!o||!Array.isArray(o.m)) return;
+  if(o.to && o.to!==S.cid){
+    S.replies.forEach(function(j){ if(j.to===o.to) j.done=true; });
+    return;
+  }
+  var got=0;
+  for(var i=0;i<o.m.length;i++){
+    var a=o.m[i];
+    if(!Array.isArray(a)||!a[0]) continue;
+    if(addMsg({id:String(a[0]),t:Number(a[1])||0,c:String(a[2]||''),
+               n:String(a[3]||''),b:String(a[4]||''),k:a[5]?1:0})) got++;
+  }
+  if(got){
+    scheduleRender(); scheduleSave();
+    var now=Date.now();
+    if(now-S.lastAck>2500){ S.lastAck=now; pubAll(T_ACK, JSON.stringify({c:S.cid}), {qos:0}); }
+  }
+}
+
+function onMsg(topic, payload){
+  var s=payload?payload.toString():'';
+  if(topic.indexOf(H)===0){
+    var id=topic.slice(H.length);
+    if(!s){ kill(id); return; }
+    var o; try{ o=JSON.parse(s); }catch(e){ return; }
+    if(!o||typeof o.b!=='string') return;
+    if(addMsg({id:id,t:Number(o.t)||0,c:String(o.c||''),n:String(o.n||''),b:o.b,k:o.k?1:0})){
+      scheduleRender(); scheduleSave();
+    }
+    return;
+  }
+  if(topic.indexOf(X)===0){ if(s) kill(topic.slice(X.length)); return; }
+  if(topic.indexOf(B)===0){
+    var cid=topic.slice(B.length);
+    if(!s){ S.banned.delete(cid); }
+    else{
+      S.banned.add(cid);
+      var drop=[];
+      S.msgs.forEach(function(m,mid){ if(m.c===cid) drop.push(mid); });
+      drop.forEach(function(mid){ S.msgs.delete(mid); });
+    }
+    scheduleRender(); scheduleSave(); return;
+  }
+  if(topic.indexOf(P)===0){
+    var pc=topic.slice(P.length);
+    if(!s){ S.pres.delete(pc); renderStatus(); return; }
+    var q; try{ q=JSON.parse(s); }catch(e){ return; }
+    if(q&&q.ts){
+      var pts=Number(q.ts)||0;
+      S.pres.set(pc,{n:String(q.n||''),ts:pts});
+      if(Date.now()-pts>21600000 && !S.cleaned.has(pc)){
+        S.cleaned.add(pc);
+        pubAll(tPres(pc), '', {qos:0,retain:true});
+      }
+      renderStatus();
+    }
+    return;
+  }
+  if(topic===T_REQ){ onReq(s); return; }
+  if(topic===T_ACK){ S.replies.forEach(function(j){ j.done=true; }); return; }
+  if(topic.indexOf(SR)===0){ onRep(s); return; }
+}
+
+function connectBroker(b){
+  if(typeof mqtt==='undefined') return;
+  var opts={clientId:'ra3-'+rnd(12), clean:true, keepalive:30,
+            reconnectPeriod:b.rc||2500, connectTimeout:9000, protocolVersion:4};
+  if(b.opts){ for(var k in b.opts) if(Object.prototype.hasOwnProperty.call(b.opts,k)) opts[k]=b.opts[k]; }
+  var c;
+  try{ c=mqtt.connect(b.url, opts); }catch(e){ return; }
+  S.clients[b.id]=c;
+
+  c.on('connect', function(){
+    S.up[b.id]=true; S.everUp=true; setStatus();
+    var subs=[X+'#', B+'#', P+'#', T_REQ, T_ACK, tRep(S.cid)];
+    /* history comes from two relays, not one: a broker that dropped a publish
+       still leaves the room complete, and duplicates are dropped by id */
+    if(!S.histSub){ S.histSub={}; }
+    if(!S.histSub[b.id] && Object.keys(S.histSub).length<2){ S.histSub[b.id]=1; subs.push(H+'#'); }
+    try{ c.subscribe(subs, {qos:0}); }catch(e){}
+    flushOut(); ping(); renderStatus();
+    if(!S.synced){ S.synced=true; setTimeout(askSync, 1600); }
+    else if(S.msgs.size===0){ setTimeout(askSync, 900); }
+  });
+  c.on('close', function(){ S.up[b.id]=false; setStatus(); });
+  c.on('offline', function(){ S.up[b.id]=false; setStatus(); });
+  c.on('error', function(){ S.up[b.id]=false; setStatus(); });
+  c.on('message', onMsg);
+}
+
+function connectAll(){ CFG.brokers.forEach(connectBroker); setStatus(); }
+function restartAll(){
+  CFG.brokers.forEach(function(b){
+    var c=S.clients[b.id];
+    try{ if(c) c.end(true); }catch(e){}
+    S.up[b.id]=false;
+  });
+  S.clients={}; S.histSub=null;
+  connectAll();
+}
+
+/* ---------------------------------------------------------------- actions */
+var lastSend=0, sendTimes=[];
+function resizeInput(){
+  inputEl.style.height='auto';
+  inputEl.style.height=Math.min(inputEl.scrollHeight+2,132)+'px';
+}
+function send(){
+  var text=inputEl.value.replace(/\s+$/,'');
+  if(!text.trim()) return;
+  if(!S.me){ showGate(); return; }
+  if(text.length>CFG.maxLen) text=text.slice(0,CFG.maxLen);
+  var now=Date.now();
+  if(now-lastSend<1200){ toast('One message a second, so the room stays readable.'); return; }
+  sendTimes=sendTimes.filter(function(t){ return now-t<60000; });
+  if(sendTimes.length>=12){ toast('That is a lot at once. Give it a moment.'); return; }
+  lastSend=now; sendTimes.push(now);
+  var id=now.toString(36)+rnd(5);
+  var rec={id:id,t:now,c:S.cid,n:S.me,b:text};
+  addMsg({id:id,t:now,c:S.cid,n:S.me,b:text,st:'sending'});
+  S.out.set(id, rec);
+  scheduleSave(); scheduleRender();
+  inputEl.value=''; resizeInput();
+  logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none';
+  flushOut();
   try{ inputEl.focus(); }catch(e){}
 }
 
+function deleteMsg(id){
+  if(!S.mod||!id) return;
+  if(!confirm('Delete this message for everyone?')) return;
+  S.dead.add(id); S.msgs.delete(id);
+  scheduleRender(); saveNow();
+  pubAll(tTomb(id), JSON.stringify({d:1,ts:Date.now()}), {qos:1,retain:true});
+  pubAll(tMsg(id), '', {qos:1,retain:true});
+  toast('Deleted for everyone');
+}
+function banUser(cid){
+  if(!S.mod||!cid) return;
+  if(!confirm('Hide every message from this person?')) return;
+  S.banned.add(cid);
+  var drop=[]; S.msgs.forEach(function(m,mid){ if(m.c===cid) drop.push(mid); });
+  drop.forEach(function(mid){ S.msgs.delete(mid); });
+  scheduleRender(); saveNow();
+  pubAll(tBan(cid), JSON.stringify({d:1,ts:Date.now()}), {qos:1,retain:true});
+  toast('Hidden');
+}
+
+logEl.addEventListener('click', function(ev){
+  var t=ev.target;
+  var b=t && t.closest ? t.closest('.del') : null;
+  if(!b) return;
+  ev.preventDefault();
+  if(b.hasAttribute('data-ban')) banUser(b.getAttribute('data-ban'));
+  else deleteMsg(b.getAttribute('data-id'));
+});
+jumpEl.addEventListener('click', function(){ logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none'; });
+
+/* ---------------------------------------------------------------- gate */
 function showGate(){
   gateEl.classList.remove('hidden');
   gateErr.textContent='';
   gateGo.disabled=false;
   gateGo.textContent='Enter the room';
-  setTimeout(function(){ try{ (gateName.value?gatePhone:gateName).focus(); }catch(e){} }, 60);
+  setTimeout(function(){ try{ gateName.focus(); }catch(e){} },60);
 }
+function hideGate(){ gateEl.classList.add('hidden'); }
 
 function submitGate(){
   var name=String(gateName.value||'').replace(/\s+/g,' ').trim().slice(0,24);
   if(!name){ gateErr.textContent='Enter a name.'; try{ gateName.focus(); }catch(e){} return; }
-  var digits=normPhone(gatePhone.value);
-  if(!digits){ gateErr.textContent='Enter a phone number.'; try{ gatePhone.focus(); }catch(e){} return; }
-  gateErr.textContent=''; gateGo.disabled=true;
-  hashId(digits).then(function(id){
-    var o={name:name, id:id, ph4:digits.slice(-4)};
-    saveId(o);
-    enterIdentity(o);
-    gateGo.disabled=false;
-    dropLegacy();
-  }).catch(function(){
-    gateGo.disabled=false;
-    gateErr.textContent='Could not save that on this device.';
-  });
+  if(!S.cid){ S.cid='c'+rnd(10); }
+  S.me=name;
+  saveIdent({name:S.me,cid:S.cid});
+  hideGate(); renderMe(); ping(); renderStatus(); scheduleRender();
+  if(S.everUp) askSync();
+  try{ inputEl.focus(); }catch(e){}
 }
-
 gateForm.addEventListener('submit', function(ev){ ev.preventDefault(); submitGate(); });
 
-/* ---------------- identity sheet: tap your own name ---------------- */
 function openIdPanel(){
-  if(!state.me) return;
-  idLeadEl.textContent=state.me+' \u00b7 '+maskPhone(state.ph4);
+  if(!S.me) return;
+  idLeadEl.textContent=S.me;
+  idModEl.style.display = S.mod ? 'none' : '';
   idGateEl.classList.remove('hidden');
 }
 function closeIdPanel(){ idGateEl.classList.add('hidden'); }
 
 meEl.addEventListener('click', openIdPanel);
-meEl.addEventListener('keydown', function(ev){ if(ev.key==='Enter'||ev.key===' '){ ev.preventDefault(); openIdPanel(); } });
 idCloseEl.addEventListener('click', closeIdPanel);
 idGateEl.addEventListener('click', function(ev){ if(ev.target===idGateEl) closeIdPanel(); });
-idChangeEl.addEventListener('click', function(){
-  if(!confirm('Leave this identity on this device? You will type a name and number again.')) return;
-  clearId();
-  state.me=null; state.id=null; state.ph4=''; state.alias=null;
-  closeIdPanel();
-  gateName.value=''; gatePhone.value='';
-  showGate();
+idRenameEl.addEventListener('click', function(){
+  var v=prompt('Your name in the room', S.me);
+  if(v===null) return;
+  var name=String(v).replace(/\s+/g,' ').trim().slice(0,24);
+  if(!name){ toast('A name is needed.'); return; }
+  S.me=name;
+  saveIdent({name:S.me,cid:S.cid});
+  renderMe(); ping(); scheduleRender(); closeIdPanel();
 });
 
-composer.addEventListener('submit', function(ev){ ev.preventDefault(); send(); });
+function unlockMod(){
+  var pass=prompt('Moderator passphrase');
+  if(!pass) return;
+  if(!(window.crypto && crypto.subtle && crypto.subtle.digest && window.TextEncoder)){
+    alert('This browser cannot check the passphrase.'); return;
+  }
+  crypto.subtle.digest('SHA-256', new TextEncoder().encode(pass)).then(function(d){
+    var hex=Array.prototype.map.call(new Uint8Array(d), function(b){
+      return ('0'+b.toString(16)).slice(-2);
+    }).join('');
+    if(hex===CFG.modHash){
+      S.mod=true;
+      try{ sessionStorage.setItem(K_MOD,'1'); }catch(e){}
+      renderMe(); scheduleRender(); closeIdPanel(); toast('Moderator tools on');
+    } else alert('Wrong passphrase.');
+  }).catch(function(){ alert('This browser cannot check the passphrase.'); });
+}
+idModEl.addEventListener('click', unlockMod);
+document.addEventListener('keydown', function(ev){
+  if(String(ev.key).toLowerCase()!=='m' || !ev.altKey || !ev.shiftKey) return;
+  unlockMod();
+});
+
+/* ---------------------------------------------------------------- composer */
+document.getElementById('composer').addEventListener('submit', function(ev){ ev.preventDefault(); send(); });
 inputEl.addEventListener('keydown', function(ev){
   if(ev.key==='Enter' && !ev.shiftKey && !ev.isComposing){ ev.preventDefault(); send(); }
 });
-inputEl.addEventListener('input', function(){
-  inputEl.style.height='auto';
-  inputEl.style.height=Math.min(inputEl.scrollHeight,132)+'px';
-});
-
-function send(){
-  var text=inputEl.value.replace(/\s+$/,'');
-  if(!text.trim()) return;
-  if(!state.id || !state.me){ showGate(); return; }
-  if(text.length>2000) text=text.slice(0,2000);
-  var id=Date.now().toString(36)+rnd(5), ts=Date.now();
-  var entry={id:id, t:text, ts:ts, c:state.id, n:state.me, ph:state.ph4};
-  state.outbox.push(entry); saveOutbox();
-  addMsg({id:id,t:text,ts:ts,c:state.id,n:state.me,ph:state.ph4,st:'sending'});
-  inputEl.value=''; inputEl.style.height='auto';
-  logEl.scrollTop=logEl.scrollHeight; jumpEl.style.display='none';
-  inputEl.focus();
-  flushMessages();
-  return 'queued';
-}
-
-function onMessage(topic, payload){
-  var p=payload.toString();
-  if(topic.indexOf(P_MSG)===0){
-    var id=topic.slice(P_MSG.length);
-    if(!p){ state.deleted.add(id); if(state.msgs.delete(id)){ saveCache(); render(); } return; }
-    try{
-      var o=JSON.parse(p);
-      if(!o || typeof o.t!=='string') return;
-      addMsg({id:id, n:String(o.n||'').slice(0,24), ph:String(o.ph||'').slice(0,4),
-              t:String(o.t).slice(0,2000), ts:Number(o.ts)||Date.now(),
-              c:o.c?String(o.c):''});
-    }catch(e){}
-  } else if(topic.indexOf(P_TOMB)===0){
-    var id2=topic.slice(P_TOMB.length);
-    if(!p) return;
-    state.deleted.add(id2);
-    if(state.msgs.delete(id2)){ saveCache(); render(); }
-  } else if(topic.indexOf(P_PRES)===0){
-    var cid=topic.slice(P_PRES.length);
-    if(!p){ state.presence.delete(cid); updateOnline(); return; }
-    try{
-      var q=JSON.parse(p);
-      if(q && q.ts){ state.presence.set(cid,{n:q.n,ts:Number(q.ts)}); updateOnline(); }
-    }catch(e){}
-  }
-}
-
-function connect(){
-  if(typeof mqtt==='undefined'){
-    setStatus('offline');
-    statusEl.textContent='script blocked';
-    return;
-  }
-  if(!state.cid) state.cid='c'+rnd(10);
-  var c=mqtt.connect(CFG.broker,{
-    clientId:'ra-'+rnd(12),
-    clean:true, keepalive:15, reconnectPeriod:1500, connectTimeout:8000,
-    protocolVersion:4
-  });
-  state.client=c;
-  c.on('connect', function(){
-    if(state.client!==c) return;
-    state.downSince=0; state.restarts=0;
-    setStatus('online');
-    c.subscribe([P_MSG+'#', P_TOMB+'#', P_PRES+'#'], {qos:1}, function(){
-      flushPending();
-      retryMessages();
-      presencePing();
-    });
-    presencePing();
-  });
-  c.on('reconnect', function(){ if(state.client===c) setStatus('connecting'); });
-  c.on('close', function(){
-    if(state.client!==c) return;
-    markUnsent();
-    if(state.status!=='offline') setStatus('connecting');
-    scheduleRestart(c, 2500);
-  });
-  c.on('offline', function(){
-    if(state.client!==c) return;
-    markUnsent();
-    setStatus('offline');
-    scheduleRestart(c, 1500);
-  });
-  c.on('error', function(){
-    if(state.client!==c) return;
-    markUnsent();
-    setStatus('offline');
-    scheduleRestart(c, 2500);
-  });
-  c.on('message', function(t,p){ if(state.client===c) onMessage(t,p); });
-}
-
-/* if the socket has not come back by itself, rebuild it (with backoff) */
-function scheduleRestart(c, base){
-  var attempt = state.restarts || 0;
-  var delay = Math.min(base * Math.pow(2, attempt), 30000);
-  state.restarts = attempt + 1;
-  setTimeout(function(){ if(state.client===c && !c.connected) restartConn(); }, delay);
-}
-
-function restartConn(){
-  var old=state.client;
-  state.client=null;
-  state.downSince=Date.now();
-  try{ if(old) old.end(true); }catch(e){}
-  connect();
-}
+inputEl.addEventListener('input', resizeInput);
 
 /* keep the composer above the on-screen keyboard */
 (function(){
-  var vv = window.visualViewport;
+  var vv=window.visualViewport;
   function fit(){
-    var h = window.innerHeight;
-    if(vv && vv.height && vv.height < h - 120) h = vv.height;
+    var h=window.innerHeight;
+    if(vv && vv.height && vv.height<h-120) h=vv.height;
     document.documentElement.style.setProperty('--app-h', Math.round(h)+'px');
   }
   fit();
   window.addEventListener('resize', fit);
   window.addEventListener('orientationchange', fit);
-  if(vv){ vv.addEventListener('resize', fit); }
+  if(vv) vv.addEventListener('resize', fit);
 })();
 
+/* ---------------------------------------------------------------- lifecycle */
 window.addEventListener('online', function(){
-  if(!state.client || !state.client.connected) restartConn(); else state.client.reconnect();
+  var up=0; CFG.brokers.forEach(function(b){ if(S.up[b.id]) up++; });
+  if(!up) restartAll();
 });
-window.addEventListener('pageshow', function(ev){ if(ev.persisted) restartConn(); });
+window.addEventListener('pageshow', function(ev){ if(ev.persisted) restartAll(); });
 
-/* coming back from a locked screen or a backgrounded tab: get live again fast */
 var hiddenAt=0;
 document.addEventListener('visibilitychange', function(){
   if(document.visibilityState==='hidden'){ hiddenAt=Date.now(); return; }
-  var away = hiddenAt ? Date.now()-hiddenAt : 0;
+  var away=hiddenAt?Date.now()-hiddenAt:0;
   hiddenAt=0;
-  if(!state.client || !state.client.connected || away>15000) restartConn();
-  else presencePing();
+  var up=0; CFG.brokers.forEach(function(b){ if(S.up[b.id]) up++; });
+  if(!up || away>20000) restartAll();
+  else { ping(); renderStatus(); scheduleRender(); }
 });
 
-/* watchdog: never sit on a dead socket while the tab is in front of the user */
+var downSince=0;
 setInterval(function(){
+  var up=0; CFG.brokers.forEach(function(b){ if(S.up[b.id]) up++; });
+  if(up>0){ downSince=0; return; }
   if(document.visibilityState==='hidden') return;
-  if(!state.client){ restartConn(); return; }
-  if(state.client.connected){ state.downSince=0; return; }
-  if(!state.downSince) state.downSince=Date.now();
-  else if(Date.now()-state.downSince>12000) restartConn();
-}, 4000);
+  if(!downSince) downSince=Date.now();
+  else if(Date.now()-downSince>15000) restartAll();
+},5000);
+
+setInterval(function(){ ping(); renderStatus(); },45000);
+setInterval(renderStatus,15000);
+
 window.addEventListener('pagehide', function(){
-  if(state.client && state.client.connected && state.cid){
-    state.client.publish(P_PRES+state.cid,'',{qos:0,retain:true});
-    state.client.end(true);
-  }
-});
-setInterval(function(){ presencePing(); updateOnline(); }, 30000);
-setInterval(updateOnline, 15000);
-
-/* moderator unlock */
-(function(){
-  var has = (window.crypto && window.crypto.subtle && window.crypto.subtle.digest);
-  function unlock(){
-    document.body.classList.add('mod'); state.mod=true;
-    try{ sessionStorage.setItem(K_MOD,'1'); }catch(e){}
-    render();
-  }
-  document.addEventListener('keydown', function(ev){
-    if(String(ev.key).toLowerCase()!=='m' || !ev.altKey || !ev.shiftKey) return;
-    var pass=prompt('Moderator passphrase');
-    if(!pass) return;
-    if(!has){ alert('Cannot verify in this browser.'); return; }
-    var buf=new TextEncoder().encode(pass);
-    window.crypto.subtle.digest('SHA-256', buf).then(function(d){
-      var hex=Array.prototype.map.call(new Uint8Array(d), function(b){
-        return ('0'+b.toString(16)).slice(-2);
-      }).join('');
-      if(hex===CFG.modHash) unlock();
-      else alert('Wrong passphrase.');
-    }).catch(function(){ alert('Cannot verify in this browser.'); });
+  if(S.cid && S.me) pubAll(tPres(S.cid), '', {qos:0,retain:true});
+  CFG.brokers.forEach(function(b){
+    var c=S.clients[b.id];
+    try{ if(c) c.end(true); }catch(e){}
   });
-  try{ if(sessionStorage.getItem(K_MOD)==='1') unlock(); }catch(e){}
+});
+
+/* ---------------------------------------------------------------- boot */
+(function boot(){
+  loadNow();
+  var saved=ident();
+  S.cid = (saved && saved.cid) ? String(saved.cid) : ('c'+rnd(10));
+  if(saved && saved.name) S.me=String(saved.name);
+
+  S.out.forEach(function(e){
+    var m=S.msgs.get(e.id);
+    if(m) m.st='sending';
+    else addMsg({id:e.id,t:e.t,c:e.c,n:e.n,b:e.b,st:'sending'});
+  });
+
+  try{ if(sessionStorage.getItem(K_MOD)==='1') S.mod=true; }catch(e){}
+
+  renderMe();
+  setStatus();
+  render();
+  resizeInput();
+  connectAll();
+
+  if(S.me) hideGate(); else showGate();
 })();
-
-
-
-/* boot */
-loadCache();
-state.outbox=loadOutbox();
-state.outbox.forEach(function(e){
-  var cur=state.msgs.get(e.id);
-  if(cur) cur.st='sending';
-  else state.msgs.set(e.id,{id:e.id,n:e.n||'',ph:e.ph||'',t:e.t,ts:e.ts,c:e.c||'',st:'sending'});
-});
-setStatus('connecting');
-render();
-connect();
-for(var hi=0;hi<CFG.hostIds.length;hi++) state.hostIds[CFG.hostIds[hi]]=1;
-renderMe(); render();
-legacyRec().then(function(rec){
-  var saved=loadId();
-  if(saved && saved.id && saved.name){ enterIdentity(saved); return; }
-  if(rec && rec.credId){
-    state.alias=rec.credId;
-    if(rec.name){ try{ gateName.value=rec.name; }catch(e){} }
-  }
-  showGate();
-});
 })();
 </script>
 </body>
