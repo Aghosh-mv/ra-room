@@ -57,7 +57,7 @@ b,strong{font-weight:650}
 a{color:var(--link);text-decoration:none}
 a:hover{text-decoration:underline}
 
-/* the eleven rules */
+/* the rules */
 ol.rules{list-style:none;padding:0;margin:0}
 ol.rules>li{position:relative;padding:0 0 0 34px;margin:0 0 18px}
 ol.rules>li:last-child{margin-bottom:4px}
@@ -84,6 +84,7 @@ ul.check.out li:before{border-color:#f0c4bf;background:#fdecea}
 .box.warn{background:#fff8ec;border-color:#f4e3c4;color:#7a5a1e}
 .box.warn b{color:#6b4a10}
 .box.quiet{background:#f7f9fa;border-color:var(--line);color:#4a5964}
+.box.readfirst{margin-top:16px}
 
 /* where to talk */
 .talk{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
@@ -134,6 +135,10 @@ footer a{color:#5d6b76;text-decoration:underline}
       <span class="tag">Anyone can enter, no fee</span>
     </div>
 
+    <div class="box readfirst">
+      <p><b>Read this before you start.</b> Not at 9:20 AM on the 10th, when it has turned into a list of things you did wrong. Five minutes now saves an argument later.</p>
+    </div>
+
     <section>
       <h2>The short version</h2>
       <ul>
@@ -147,7 +152,7 @@ footer a{color:#5d6b76;text-decoration:underline}
     </section>
 
     <section>
-      <h2>The eleven rules, with the details</h2>
+      <h2>The twelve rules, with the details</h2>
       <ol class="rules">
         <li>
           <span class="n">1</span>
@@ -215,6 +220,12 @@ footer a{color:#5d6b76;text-decoration:underline}
           <span class="d">Keep the group chat decent. Anything copied from someone else's work, or submitted by someone who did not build it, is out.</span>
           <span class="x"><b>In practice:</b> help each other in the room. That is half the point and the best part of these things. Handing someone a finished project to submit is not help. Copied work is out, and this is the one rule that gets enforced without much conversation. Cite what you build on, in the entry and in the room.</span>
         </li>
+        <li>
+          <span class="n">12</span>
+          <span class="r">The repo, and its timestamps</span>
+          <span class="d">You must have a git repo, with timestamps, and nothing may be built before the hackathon starts.</span>
+          <span class="x"><b>In practice:</b> commit as you go. One dump at the end is a history with nothing in it, and the history is the evidence. A repo whose first commit predates 11:00 AM IST on 9 January is a disqualifier, not a grey area.</span>
+        </li>
       </ol>
     </section>
 
@@ -225,7 +236,7 @@ footer a{color:#5d6b76;text-decoration:underline}
         <li>A title, and both team members' names.</li>
         <li>Your research question, in one sentence.</li>
         <li>What is new about your approach, with at least one source you are building on.</li>
-        <li>A public repo with a README.</li>
+        <li>A public repo with a README, and commit timestamps that begin after the hackathon starts.</li>
         <li>The software itself: a live app, site, or whatever you built, ready for people to try.</li>
       </ul>
       <p>A deck is encouraged for every entry, even when the live build works. It is the fastest way for a voter to understand what you did.</p>
