@@ -50,6 +50,27 @@ your device, and messages you send wait in a queue in the browser until a relay 
 - Nothing here is private. Anyone with the link can read and post, and the brokers keep the last
   copy of every message.
 
+## The virtual room
+
+A Jitsi call lives inside the room: the **Call** button in the header, or the "N in the call"
+chip that appears beside the relay dot. One permanent room name, open for the whole event: no
+schedule, no host, nobody has to let anyone in. Come and go as you like; the chat keeps its
+place behind the panel, and on a phone the panel is full screen.
+
+- The call runs on a public Jitsi instance, not on a server of ours. `VR.domains` at the top of
+  `index.html` lists the instances tried in order, `meet.systemli.org` first. Everyone has to be
+  on the same instance, because the instance is what carries the media; "try another" in the
+  panel switches. `meet.jit.si` is deliberately absent: it needs an account to open a room and
+  limits embedded calls.
+- The microphone and camera are asked for only when someone presses join. "Join muted" asks for
+  neither, and a refused permission leaves a note in the panel instead of a dead screen. Screen
+  sharing is Jitsi's own button in the call toolbar.
+- Presence: everyone in the call publishes a retained `v/<cid>` message every 20 seconds, so the
+  header can say "2 in the call" to people who are only reading the chat. Entries older than 150
+  seconds are ignored, and a closed tab clears its own.
+- Discord: `VR.discord` in `index.html`. Empty means the button is not built at all; paste the
+  invite URL there to show it beside the call controls.
+
 ## If it has to be bulletproof
 
 This build needs no account and no service to sign up for, and it is what ships. The smallest
@@ -68,3 +89,4 @@ for the event as planned.
   - `b/<cid>` a person hidden by the host, retained
   - `p/<cid>` presence, retained, refreshed every 45 seconds
   - `s/req`, `s/ack`, `s/rep/<cid>` the history hand-off between browsers
+  - `v/<cid>` who is in the virtual room, retained, refreshed every 20 seconds
