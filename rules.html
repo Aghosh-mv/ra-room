@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f4">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2032%2032'%3E%3Crect%20width='32'%20height='32'%20rx='9'%20fill='%2300a884'/%3E%3Cpath%20d='M9.5%2012.2c0-1.7%201.4-3.1%203.1-3.1h6.8c1.7%200%203.1%201.4%203.1%203.1v4.6c0%201.7-1.4%203.1-3.1%203.1h-4.3L11%2023v-3.1h-.4c-1.7%200-3.1-1.4-3.1-3.1z'%20fill='%23fff'/%3E%3C/svg%3E">
+<meta name="description" content="The researchackathon rulebook: the same rules as the event page, with the detail filled in.">
+<title>researchackathon · rulebook</title>
+<style>
+:root{
+  color-scheme:only light;
+  --bg:#eef1f4;--chat:#f5f7f9;--surface:#ffffff;--line:#e6eaee;--line2:#eef1f4;
+  --text:#111b21;--muted:#667781;--accent:#00a884;--accent-ink:#ffffff;
+  --link:#0a7ea4;--soft:#f2f7f5;--softline:#d9e8e2;--deep:#0a6b57;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+ font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,
+ "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;
+ -webkit-font-smoothing:antialiased;display:flex;justify-content:center}
+#doc{width:100%;max-width:820px;background:var(--surface);min-height:100dvh;
+ display:flex;flex-direction:column}
+
+header{display:flex;align-items:center;gap:10px;padding:12px 18px;
+ padding-top:calc(12px + env(safe-area-inset-top));
+ border-bottom:1px solid var(--line);background:var(--surface);
+ position:sticky;top:0;z-index:2}
+header .brand{flex:1 1 auto;min-width:0}
+header .title{font-weight:650;font-size:16px;letter-spacing:.1px;line-height:1.25;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{margin-top:2px;font-size:12.5px;color:var(--muted);line-height:1.3}
+header a.back{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;
+ background:#f1f4f7;border:1px solid var(--line);color:#3d4c57;border-radius:999px;
+ padding:7px 13px;font-size:13px;font-weight:550;text-decoration:none;line-height:1.2;white-space:nowrap}
+header a.back:hover{background:#eaeef2;border-color:#dbe1e7}
+
+main{padding:22px 18px 8px}
+h1{font-size:26px;line-height:1.2;letter-spacing:-.4px;margin:0 0 8px;font-weight:700}
+.lede{color:#3d4c57;font-size:15.5px;line-height:1.55;margin:0 0 14px}
+.stamp{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 4px}
+.tag{display:inline-flex;align-items:center;gap:6px;background:#f1f4f7;border:1px solid var(--line);
+ color:#3d4c57;border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:550;line-height:1.2}
+.tag.green{background:var(--soft);border-color:var(--softline);color:var(--deep)}
+
+section{border-top:1px solid var(--line);padding:22px 0 4px;margin-top:22px}
+section:first-of-type{border-top:0;margin-top:10px}
+h2{font-size:18.5px;line-height:1.3;letter-spacing:-.2px;margin:0 0 10px;font-weight:650}
+h3{font-size:15px;line-height:1.35;margin:16px 0 6px;font-weight:650;color:#3d4c57}
+p{margin:0 0 11px}
+ul,ol{margin:0 0 11px;padding-left:20px}
+li{margin:0 0 7px}
+li:last-child{margin-bottom:0}
+b,strong{font-weight:650}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* the eleven rules */
+ol.rules{list-style:none;padding:0;margin:0}
+ol.rules>li{position:relative;padding:0 0 0 34px;margin:0 0 18px}
+ol.rules>li:last-child{margin-bottom:4px}
+ol.rules .n{position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;
+ background:var(--soft);border:1px solid var(--softline);color:var(--deep);
+ display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;
+ font-variant-numeric:tabular-nums}
+ol.rules .r{font-weight:650;display:block;margin-bottom:3px;line-height:1.4}
+ol.rules .d{color:#3d4c57;display:block;margin-bottom:5px;line-height:1.5}
+ol.rules .x{display:block;color:var(--muted);font-size:14.5px;line-height:1.5}
+ol.rules .x b{color:#4a5964;font-weight:650}
+
+/* checklists */
+ul.check{list-style:none;padding:0;margin:0 0 12px}
+ul.check li{position:relative;padding-left:26px;margin-bottom:8px;line-height:1.5}
+ul.check li:before{content:"";position:absolute;left:2px;top:6px;width:13px;height:13px;
+ border:1.5px solid #c7d2da;border-radius:4px}
+ul.check.out li:before{border-color:#f0c4bf;background:#fdecea}
+
+/* boxes */
+.box{background:var(--soft);border:1px solid var(--softline);border-radius:14px;
+ padding:14px 15px;margin:0 0 12px}
+.box p:last-child{margin-bottom:0}
+.box.warn{background:#fff8ec;border-color:#f4e3c4;color:#7a5a1e}
+.box.warn b{color:#6b4a10}
+.box.quiet{background:#f7f9fa;border-color:var(--line);color:#4a5964}
+
+/* where to talk */
+.talk{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+.talkcard{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:14px;
+ padding:13px 14px;text-decoration:none;color:inherit;background:var(--surface)}
+.talkcard:hover{border-color:#d7e3df;background:#fbfcfd;text-decoration:none}
+.talkcard .ic{flex:0 0 38px;width:38px;height:38px;border-radius:11px;background:var(--soft);
+ border:1px solid var(--softline);color:var(--deep);display:flex;align-items:center;justify-content:center}
+.talkcard .tx{flex:1 1 auto;min-width:0}
+.talkcard .tx b{display:block;font-size:15px;font-weight:650;line-height:1.3}
+.talkcard .tx span{display:block;font-size:13px;color:var(--muted);line-height:1.35;margin-top:2px}
+.talkcard .go{flex:0 0 auto;color:#8a97a3;font-size:18px;line-height:1}
+
+footer{border-top:1px solid var(--line);margin-top:24px;padding:18px 0 calc(26px + env(safe-area-inset-bottom));
+ color:#8a97a3;font-size:12.5px;line-height:1.55}
+footer a{color:#5d6b76;text-decoration:underline}
+
+@media (min-width:900px){
+  body{padding:24px}
+  #doc{border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 44px rgba(16,32,48,.09);
+   min-height:0;overflow:hidden}
+  header{position:static;border-radius:18px 18px 0 0}
+  main{padding:28px 30px 8px}
+  footer{padding-left:30px;padding-right:30px}
+  h1{font-size:30px}
+}
+</style>
+</head>
+<body>
+<div id="doc">
+  <header>
+    <div class="brand">
+      <div class="title">researchackathon</div>
+      <div class="sub">The rulebook</div>
+    </div>
+    <a class="back" href="https://aghosh-mv.github.io/ra-room/">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+      The room
+    </a>
+  </header>
+
+  <main>
+    <h1>The rulebook</h1>
+    <p class="lede">This is the long version of the rules on the event page. Same rules, same numbers, same deadlines, with the detail filled in. Most hackathon rulebooks exist to protect the organisers. This one exists to protect the results. If it ever disagrees with the event page, the event page wins: it is the one you registered on.</p>
+    <div class="stamp">
+      <span class="tag green">9 Jan 2027, 11:00 AM to 10 Jan, 11:00 AM IST</span>
+      <span class="tag">Online, 24 hours</span>
+      <span class="tag">Anyone can enter, no fee</span>
+    </div>
+
+    <section>
+      <h2>The short version</h2>
+      <ul>
+        <li>Starts 11:00 AM IST on Saturday 9 January 2027, ends 11:00 AM IST on Sunday 10 January. Twenty-four hours, all of them.</li>
+        <li>Online, from anywhere, no age limit, no entry fee.</li>
+        <li>Solo, or a team of two.</li>
+        <li>Build working software around a scientifically novel research idea. The working thing itself, not a mockup.</li>
+        <li>Submissions close at 9:30 AM IST on Sunday 10 January, through the project arena.</li>
+        <li>Everyone who submits votes. You rank three entries. There are no judges.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>The eleven rules, with the details</h2>
+      <ol class="rules">
+        <li>
+          <span class="n">1</span>
+          <span class="r">When</span>
+          <span class="d">9 January 2027, 11:00 AM IST to 10 January 2027, 11:00 AM IST. Online, 24 hours, open to anyone, no entry fee.</span>
+          <span class="x"><b>In practice:</b> twenty-four hours, IST, all of them. Plenty of hackathons say twenty-four hours and mean eight hours of panic at the end; this one means what it says. The clock does not care where you are, so your local midnight is not the deadline. Build early. The last two hours belong to the write-up, and the write-up is what voters actually read.</span>
+        </li>
+        <li>
+          <span class="n">2</span>
+          <span class="r">Teams</span>
+          <span class="d">Solo, or a team of two. Both members register and both take part. One of you submits for the team and names both members.</span>
+          <span class="x"><b>In practice:</b> two means two. Not two plus a friend who helped a bit, not a team of four with two names on the entry. Both names go on it, and both of you should be able to answer a question about any part of it, because someone will ask.</span>
+        </li>
+        <li>
+          <span class="n">3</span>
+          <span class="r">What to build</span>
+          <span class="d">Take a scientifically novel research idea and build working software around it. Submit the working thing itself, an app, a website, a tool, not a mockup of it.</span>
+          <span class="x"><b>In practice:</b> it has to run when a stranger opens the link. A mockup is a promise, and nobody here is grading promises. A repo with only a README is a plan. A notebook that only works on your laptop is a demo, and that is rule 4's problem, not this one.</span>
+        </li>
+        <li>
+          <span class="n">4</span>
+          <span class="r">If it cannot be shown live</span>
+          <span class="d">If your project cannot be presented live for a technical reason, and only for a technical reason, include a short demo or explainer video, a clear written description, and a slide deck.</span>
+          <span class="x"><b>In practice:</b> a technical reason is hardware the voter does not have, a service that is down, a dataset that cannot be served publicly. "It is not finished" is not a technical reason. It is just true, and everybody can tell. The submission list asks for a longer walkthrough as well, so make all four and there is nothing left to argue about.</span>
+        </li>
+        <li>
+          <span class="n">5</span>
+          <span class="r">Decks</span>
+          <span class="d">A slide deck is encouraged for everyone, even if your project runs fine.</span>
+          <span class="x"><b>In practice:</b> five slides beats forty. Question, what is new, what it does, how it works, what you would do next. That is the order a tired voter reads in, and they are reading at 5 AM whether you like it or not.</span>
+        </li>
+        <li>
+          <span class="n">6</span>
+          <span class="r">AI</span>
+          <span class="d">AI is allowed, including agentic AI, but keep it minimal. You must understand your own project fully, because you will be asked about it.</span>
+          <span class="x"><b>In practice:</b> the test is not how much you used. It is whether you can explain it without opening the file. If you cannot, that piece is doing the work instead of you, and it shows the moment somebody asks. There is no AI section on the ballot; it turns up in whether your write-up sounds like you.</span>
+        </li>
+        <li>
+          <span class="n">7</span>
+          <span class="r">Deadline</span>
+          <span class="d">Submissions close at 9:30 AM IST on 10 January. Submit through the submission link on the event page. Late entries do not go into voting.</span>
+          <span class="x"><b>In practice:</b> 9:30, not 9:31. Hackathon deadlines are usually a rumour; this one is a timestamp. The arena is the only route: not a message in the room, not an email, not a comment under somebody's post.</span>
+        </li>
+        <li>
+          <span class="n">8</span>
+          <span class="r">Judging</span>
+          <span class="d">Judging is peer voting, done by the participants themselves. You cannot vote for your own project. Be there for the voting and take it seriously, it is the only thing deciding the results.</span>
+          <span class="x"><b>In practice:</b> no judges, no panel, no sponsor with a title deciding your work was not serious enough. The people who built things decide which things were best, and that includes you if you submitted. It only works if you are actually there. Sleep through the window and your entry still gets ranked, you just get no say in who wins.</span>
+        </li>
+        <li>
+          <span class="n">9</span>
+          <span class="r">Voting time</span>
+          <span class="d">The voting time is not fixed yet. It will be posted on the event page before the event starts, and it will open after submissions close and end before the results.</span>
+          <span class="x"><b>In practice:</b> it gets posted before the event, because a voting window nobody can plan around is a window people sleep through. Check the event page on the morning of the 10th. Do not build your last hour around a guess.</span>
+        </li>
+        <li>
+          <span class="n">10</span>
+          <span class="r">Results and prizes</span>
+          <span class="d">Results are announced at 11:00 AM IST on 10 January, at the close. First, second and third place, each with a physical prize shipped after the event, and a certificate for all three.</span>
+          <span class="x"><b>In practice:</b> results at the close, not "soon". Physical prizes, shipped, not a badge and a shout-out on a stream. Shipped means an address, so keep one handy. What the prizes are exactly has not been posted yet.</span>
+        </li>
+        <li>
+          <span class="n">11</span>
+          <span class="r">Keeping it decent</span>
+          <span class="d">Keep the group chat decent. Anything copied from someone else's work, or submitted by someone who did not build it, is out.</span>
+          <span class="x"><b>In practice:</b> help each other in the room. That is half the point and the best part of these things. Handing someone a finished project to submit is not help. Copied work is out, and this is the one rule that gets enforced without much conversation. Cite what you build on, in the entry and in the room.</span>
+        </li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>What an entry needs</h2>
+      <p>Everything goes through the project arena: <a href="https://showcase-nudyhdjh.manus.space">showcase-nudyhdjh.manus.space</a>. Sign in with Google, Microsoft, Apple or email. It is the same link for everyone and it is the only submission route. Submissions close at 9:30 AM IST on Sunday 10 January, ninety minutes before the event ends.</p>
+      <ul class="check">
+        <li>A title, and both team members' names.</li>
+        <li>Your research question, in one sentence.</li>
+        <li>What is new about your approach, with at least one source you are building on.</li>
+        <li>A public repo with a README.</li>
+        <li>The software itself: a live app, site, or whatever you built, ready for people to try.</li>
+      </ul>
+      <p>A deck is encouraged for every entry, even when the live build works. It is the fastest way for a voter to understand what you did.</p>
+      <div class="box">
+        <p><b>If the live build cannot be shown</b> because of technical problems, the entry needs all four of these instead: a short demo video, a clear written description, a longer walkthrough video, and a deck.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>What gets an entry thrown out</h2>
+      <p>From the event page, unchanged. An entry is out if:</p>
+      <ul class="check out">
+        <li>it lands after the deadline;</li>
+        <li>its links are private or broken while judging;</li>
+        <li>the work existed before the event;</li>
+        <li>the novelty claim cites nothing;</li>
+        <li>the team is more than two.</li>
+      </ul>
+      <p>Two more from the voting side: a ballot that names its own entry anywhere is void, and duplicate ballots from the same person are all void.</p>
+    </section>
+
+    <section>
+      <h2>Peer voting, in plain words</h2>
+      <p>There are no judges. That is not a gap in the plan, it is the plan. You rank each other, so being there for the voting window is not optional.</p>
+      <ul>
+        <li>If you submitted an entry, you get a ballot.</li>
+        <li>The host votes too, and is not submitting anything. One vote, no extra weight, whatever the title says.</li>
+        <li>You rank three entries: first choice, second, third. All three have to be different entries.</li>
+        <li>You cannot vote for your own entry. A ballot that names its own entry anywhere is void, and duplicate ballots from the same person are all void.</li>
+        <li>The ranking is published.</li>
+        <li>If you submit and then disappear, your entry still gets ranked, but you get no say in the result.</li>
+      </ul>
+      <p>The voting window opens after submissions close and ends before the results. It will be posted on the event page before the event starts.</p>
+    </section>
+
+    <section>
+      <h2>Writing it up so a tired voter gets it</h2>
+      <p>This is a research hackathon, so the write-up matters as much as the code. Nobody is going to read your code at 5 AM. They will read the first two lines and decide. Some things that help, none of them required:</p>
+      <ul>
+        <li>Open with the question in one sentence. If it takes a paragraph, it is two questions.</li>
+        <li>Say what is new in one sentence, and name the paper, repo or dataset you are building on. Vague novelty claims are the fastest way to lose.</li>
+        <li>Show the thing working. One screenshot beats three paragraphs.</li>
+        <li>Say what it does not do yet. Voters trust a short list of limits more than a claim of perfection.</li>
+        <li>Open your own links in a browser where you are signed out, before you submit. That is how a voter will see them.</li>
+        <li>If you used AI, one line in the README saying what you used and what you wrote yourself costs nothing.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Where to talk</h2>
+      <p>Two places, both open now, both for the whole twenty-four hours. Use them. A hackathon where everyone sits alone in silence is just a long night.</p>
+      <div class="talk">
+        <a class="talkcard" href="https://aghosh-mv.github.io/ra-room/">
+          <span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h11a3 3 0 0 1 3 3v3.4a3 3 0 0 1-3 3H10l-4 3.2v-3.2H4.5a1.5 1.5 0 0 1-1.5-1.5V8a1.5 1.5 0 0 1 1.5-1.5z"/></svg></span>
+          <span class="tx"><b>The room</b><span>The event's group chat. Pick a name and you are in. No account, no email.</span></span>
+          <span class="go">›</span>
+        </a>
+        <a class="talkcard" href="https://discord.gg/RFssuqRzy">
+          <span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5a2 2 0 0 1 2-2h8l4-3v15l-4-3H6a2 2 0 0 1-2-2z"/></svg></span>
+          <span class="tx"><b>Discord voice</b><span>The "General" voice channel. Join the server, hop in, talk instead of typing.</span></span>
+          <span class="go">›</span>
+        </a>
+      </div>
+      <p><b>The room</b> is where the event happens between submissions: questions, people stuck on the same thing, people looking for a partner. Ask there before you ask the host. Somebody in that room has already hit your problem, probably an hour ago, and they will answer faster than any documentation will.</p>
+      <p><b>Discord voice</b> is for the ones that are easier to say out loud. A twenty-minute bug explained out loud takes two minutes. Nobody has to let you in, there is no host to approve you, and you can come and go as you like.</p>
+      <p>Worth joining even if you are not stuck. Twenty-four hours alone at 3 AM is a different event from twenty-four hours with people in the next room.</p>
+      <div class="box quiet">
+        <p>The room is public. There are no accounts and no private messages, and everything posted stays visible to everyone who opens the link later. Do not paste keys, passwords, addresses or anything else you would not put on a poster.</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>One last thing</h2>
+      <p>The point is a research idea that is actually new, built into something people can try. A small honest thing that runs beats a large vague thing that does not, every time, and the large vague thing is the one that gets the wrong kind of attention. Sleep is allowed. Very little good code gets written between 4 and 6 AM, and the write-up is what gets read anyway.</p>
+    </section>
+
+    <footer>
+      Rules checked against the event page on 23 December 2026. The event page at <a href="https://luma.com/ck5qiwtm">luma.com/ck5qiwtm</a> is the authoritative one, and this page will be updated if it changes. Hosted by Aghosh M V.
+    </footer>
+  </main>
+</div>
+</body>
+</html>
