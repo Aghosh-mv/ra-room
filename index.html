@@ -201,6 +201,78 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
 .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
  height:100%;min-height:180px;color:#8a97a3;font-size:13.5px;text-align:center;padding:0 24px}
 .empty b{display:block;color:#5d6b76;font-size:15px;font-weight:650;margin-bottom:2px}
+
+/* virtual room: header entry, live chip, panel */
+.callBtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;background:#f1f4f7;
+ border:1px solid var(--line);color:#3d4c57;border-radius:999px;padding:6px 12px 6px 10px;
+ font:inherit;font-size:13px;font-weight:550;cursor:pointer;line-height:1.2}
+.callBtn:hover{background:#eaeef2;border-color:#dbe1e7}
+.callBtn.on{background:#e8f7f2;border-color:#bfe6da;color:#00806a}
+.callChip{display:inline-flex;align-items:center;gap:5px;background:none;border:0;padding:0;
+ font:inherit;font-size:12.5px;font-weight:600;color:#0a6b57;cursor:pointer;white-space:nowrap;
+ min-width:0;overflow:hidden;text-overflow:ellipsis}
+.callChip:before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:var(--ok);
+ box-shadow:0 0 0 3px rgba(34,197,94,.16);animation:callpulse 2.6s ease-in-out infinite}
+@keyframes callpulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+#vr{display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);
+ border-radius:18px;overflow:hidden;min-width:0;box-shadow:0 14px 44px rgba(16,32,48,.09)}
+body.vr-open #vr{display:flex}
+.vrhead{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:11px 14px;
+ border-bottom:1px solid var(--line);background:var(--surface)}
+.vrt{flex:1 1 auto;min-width:0}
+.vrt b{display:block;font-size:14.5px;font-weight:650;line-height:1.25}
+.vrt span{display:block;font-size:12.5px;color:var(--muted);line-height:1.3;margin-top:2px;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrx{flex:0 0 auto;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);
+ background:#f4f6f8;color:#5d6b76;font:inherit;font-size:14px;line-height:1;cursor:pointer}
+.vrx:hover{background:#eaeef2}
+.vrbody{flex:1 1 auto;min-height:0;position:relative;display:flex;flex-direction:column;background:#0f1b21}
+.vrpre{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch;background:var(--surface);
+ padding:18px 16px;display:flex;flex-direction:column;gap:13px}
+.vrpre h3{margin:0;font-size:16px;font-weight:650;letter-spacing:-.1px}
+.vrpre p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.vrrow{display:flex;align-items:center;gap:9px;font-size:13.5px;color:#3d4c57;cursor:pointer}
+.vrrow input{width:17px;height:17px;accent-color:var(--accent);margin:0}
+.vrbtns{display:flex;flex-wrap:wrap;gap:9px}
+.vrbtn{flex:1 1 auto;min-width:130px;border:0;border-radius:12px;padding:12px 14px;font:inherit;
+ font-weight:650;font-size:14.5px;cursor:pointer;background:var(--accent);color:#fff}
+.vrbtn.ghost{background:#fff;color:#3d4c57;border:1px solid var(--line);font-weight:600}
+.vrbtn:disabled{opacity:.5;cursor:default}
+.vrstat{margin:0;font-size:12.5px;line-height:1.45;color:#8a97a3;min-height:17px}
+.vrstat.err{color:#b3261e}
+.vrfine{margin:0;font-size:11.5px;line-height:1.5;color:#93a0aa}
+.vrlink{background:none;border:0;padding:0;font:inherit;font-size:11.5px;color:#0a7ea4;
+ text-decoration:underline;cursor:pointer}
+.vrstage{position:absolute;inset:0;display:none;background:#0f1b21}
+body.vr-incall .vrstage{display:block}
+body.vr-incall .vrpre{display:none}
+#vrFrame{position:absolute;inset:0}
+#vrFrame iframe{width:100%!important;height:100%!important;border:0;display:block}
+.vrfoot{flex:0 0 auto;display:flex;align-items:center;gap:9px;padding:9px 14px;
+ padding-bottom:calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line);
+ background:var(--surface);font-size:12.5px;color:var(--muted)}
+.vrfoot .who{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrdiscord,.vrleave{flex:0 0 auto;border-radius:9px;font:inherit;font-size:12.5px;font-weight:600;
+ padding:7px 11px;cursor:pointer;text-decoration:none;line-height:1.2}
+.vrdiscord{background:#f1f4f7;border:1px solid var(--line);color:#3d4c57}
+.vrleave{background:#fdecea;border:1px solid #f6cdc8;color:#b3261e}
+
+@media (max-width:899px){
+  #vr{position:fixed;inset:0;z-index:45;border:0;border-radius:0;height:100dvh}
+  .vrhead{padding-top:calc(11px + env(safe-area-inset-top))}
+  .callBtn span{display:none}
+  .callBtn{padding:7px 10px}
+}
+@media (min-width:900px) and (max-width:1239px){
+  body.vr-open #vr{position:fixed;top:24px;bottom:24px;right:24px;width:min(54vw,520px);z-index:45;
+   box-shadow:0 18px 60px rgba(16,32,48,.22)}
+}
+@media (min-width:1240px){
+  body.vr-open{gap:16px}
+  body.vr-open #app{flex:0 0 auto}
+  body.vr-open #vr{flex:1 1 480px;max-width:560px;height:min(calc(var(--app-h) - 48px),940px)}
+}
 </style>
 </head>
 <body>
@@ -209,8 +281,12 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
   <header>
     <div class="brand">
       <div class="title">researchackathon</div>
-      <div class="sub"><span id="status" class="pill">connecting</span><span id="online"></span></div>
+      <div class="sub"><span id="status" class="pill">connecting</span><span id="online"></span><button id="callChip" class="callChip hidden" type="button" aria-label="Open the virtual room"></button></div>
     </div>
+    <button id="callBtn" class="callBtn" type="button" aria-label="Virtual room" title="Virtual room" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6.6" width="11.6" height="10.8" rx="3"/><path d="M14.6 11.2 20.2 8v8l-5.6-3.2z"/></svg>
+      <span>Call</span>
+    </button>
     <button id="meName" class="meName" type="button">…</button>
   </header>
   <div id="log"></div>
@@ -223,6 +299,32 @@ footer.note{flex:0 0 auto;display:none;text-align:center;color:#93a0aa;font-size
     </button>
   </form>
 </div>
+
+<section id="vr" role="dialog" aria-modal="false" aria-label="Virtual room" aria-hidden="true">
+  <div class="vrhead">
+    <div class="vrt"><b>Virtual room</b><span id="vrSub">One room for the whole event</span></div>
+    <button id="vrClose" class="vrx" type="button" aria-label="Close the virtual room" title="Close (leaves the call)">✕</button>
+  </div>
+  <div class="vrbody">
+    <div class="vrpre">
+      <h3>Talk and hear, any time</h3>
+      <p>One room for the whole 24 hours. No schedule, no host, nobody has to let you in. Come and go as you like; the chat stays where it is.</p>
+      <label class="vrrow"><input type="checkbox" id="vrCam"> Start with my camera on</label>
+      <div class="vrbtns">
+        <button class="vrbtn" id="vrJoinMic" type="button">Join with mic</button>
+        <button class="vrbtn ghost" id="vrJoinMuted" type="button">Join muted</button>
+      </div>
+      <p class="vrstat" id="vrStat" role="status" aria-live="polite"></p>
+      <p class="vrfine" id="vrFine"></p>
+      <p class="vrfine">Microphone and camera are only asked for when you press join. Screen sharing is in the call's own toolbar.</p>
+    </div>
+    <div class="vrstage"><div id="vrFrame"></div></div>
+  </div>
+  <div class="vrfoot">
+    <span class="who" id="vrWho">Nobody in the call yet</span>
+    <button class="vrleave hidden" id="vrLeave" type="button">Leave call</button>
+  </div>
+</section>
 
 <div class="gate" id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
   <div class="gatecard">
@@ -280,11 +382,25 @@ function tBan(cid){ return B+cid; }
 function tPres(cid){ return P+cid; }
 function tRep(cid){ return SR+cid; }
 
+/* The virtual room. Jitsi, embedded: the call runs on a public Jitsi instance, not
+   on a server of ours. The room name is permanent for the event. The instance is
+   not shared, it is what carries the media, so everyone has to be on the same one;
+   the list below is tried in order and the panel says which one is in use. */
+var VR={
+  domains:['meet.systemli.org','jitsi.is','fairmeeting.net','meet.darmstadt.social'],
+  room:'researchackathon-2027-2k9m4x',
+  subject:'researchackathon',
+  /* The Discord invite URL. Empty means the button is not built at all. */
+  discord:'https://discord.gg/RFssuqRzy'
+};
+var V=NS+'/v/';
+function tVr(cid){ return V+cid; }
+
 var K_ID='rr3.id.v1', K_LOG='rr3.log.v1', K_DEAD='rr3.dead.v1', K_BAN='rr3.ban.v1', K_OUT='rr3.out.v1', K_MOD='rr3.mod.v1';
 
 var S={
   me:null, cid:null, mod:false,
-  msgs:new Map(), dead:new Set(), banned:new Set(), pres:new Map(), out:new Map(),
+  msgs:new Map(), dead:new Set(), banned:new Set(), pres:new Map(), out:new Map(), vr:new Map(),
   clients:{}, up:{}, histSub:null,
   asked:0, lastAck:0, replies:[], win:CFG.win, everUp:false, synced:false, cleaned:new Set()
 };
@@ -681,6 +797,13 @@ function onMsg(topic, payload){
     }
     return;
   }
+  if(topic.indexOf(V)===0){
+    var vc=topic.slice(V.length);
+    if(!s){ S.vr.delete(vc); vrRender(); return; }
+    var vq; try{ vq=JSON.parse(s); }catch(e){ return; }
+    if(vq&&vq.ts){ S.vr.set(vc,{n:String(vq.n||''),ts:Number(vq.ts)||0}); vrRender(); }
+    return;
+  }
   if(topic===T_REQ){ onReq(s); return; }
   if(topic===T_ACK){ S.replies.forEach(function(j){ j.done=true; }); return; }
   if(topic.indexOf(SR)===0){ onRep(s); return; }
@@ -697,7 +820,7 @@ function connectBroker(b){
 
   c.on('connect', function(){
     S.up[b.id]=true; S.everUp=true; setStatus();
-    var subs=[X+'#', B+'#', P+'#', T_REQ, T_ACK, tRep(S.cid)];
+    var subs=[X+'#', B+'#', P+'#', V+'#', T_REQ, T_ACK, tRep(S.cid)];
     /* history comes from two relays, not one: a broker that dropped a publish
        still leaves the room complete, and duplicates are dropped by id */
     if(!S.histSub){ S.histSub={}; }
@@ -821,7 +944,7 @@ idRenameEl.addEventListener('click', function(){
   if(!name){ toast('A name is needed.'); return; }
   S.me=name;
   saveIdent({name:S.me,cid:S.cid});
-  renderMe(); ping(); scheduleRender(); closeIdPanel();
+  renderMe(); ping(); scheduleRender(); closeIdPanel(); vrSyncName();
 });
 
 function unlockMod(){
@@ -899,11 +1022,290 @@ setInterval(renderStatus,15000);
 
 window.addEventListener('pagehide', function(){
   if(S.cid && S.me) pubAll(tPres(S.cid), '', {qos:0,retain:true});
+  if(S.cid && S.me) pubAll(tVr(S.cid), '', {qos:0,retain:true});
+  try{ if(vrApi) vrApi.dispose(); }catch(e){}
   CFG.brokers.forEach(function(b){
     var c=S.clients[b.id];
     try{ if(c) c.end(true); }catch(e){}
   });
 });
+
+/* ---------------------------------------------------------------- virtual room */
+var vrEl=document.getElementById('vr'), vrFrameEl=document.getElementById('vrFrame'),
+    vrStatEl=document.getElementById('vrStat'), vrWhoEl=document.getElementById('vrWho'),
+    vrLeaveEl=document.getElementById('vrLeave'), vrSubEl=document.getElementById('vrSub'),
+    vrFineEl=document.getElementById('vrFine'), vrCamEl=document.getElementById('vrCam'),
+    vrJoinMicEl=document.getElementById('vrJoinMic'), vrJoinMutedEl=document.getElementById('vrJoinMuted'),
+    vrCloseEl=document.getElementById('vrClose'), callBtnEl=document.getElementById('callBtn'),
+    callChipEl=document.getElementById('callChip');
+
+var vrApi=null, vrInCall=false, vrStarting=false, vrIdx=0, vrRoster=new Map(), vrScripts={}, vrFailT=0;
+
+function vrStat(msg, bad){
+  if(!vrStatEl) return;
+  vrStatEl.textContent=msg||'';
+  vrStatEl.classList.toggle('err', !!bad);
+}
+function vrBusy(b){
+  vrStarting=!!b;
+  if(vrJoinMicEl) vrJoinMicEl.disabled=!!b;
+  if(vrJoinMutedEl) vrJoinMutedEl.disabled=!!b;
+}
+
+/* how many people are in the call, as the room sees it: my own state plus the
+   retained presence the people in the call publish on the same three relays */
+function vrLive(){
+  var now=Date.now(), n=0;
+  S.vr.forEach(function(p,cid){
+    if(cid===S.cid) return;
+    if(now-p.ts>150000){ S.vr.delete(cid); return; }
+    n++;
+  });
+  return n+(vrInCall?1:0);
+}
+function vrPublish(){
+  if(!S.cid||!S.me) return;
+  if(vrInCall) pubAll(tVr(S.cid), JSON.stringify({n:S.me,ts:Date.now()}), {qos:0,retain:true});
+  else pubAll(tVr(S.cid), '', {qos:0,retain:true});
+}
+function vrRender(){
+  var n=vrLive(), names=[], now=Date.now();
+  if(vrInCall && vrRoster.size){
+    vrRoster.forEach(function(nm){ if(nm) names.push(nm); });
+  } else {
+    S.vr.forEach(function(p,cid){
+      if(cid!==S.cid && now-p.ts<150000 && p.n) names.push(p.n);
+    });
+    if(vrInCall) names.unshift('you');
+  }
+  if(callChipEl){
+    callChipEl.textContent = n===1 ? '1 in the call' : (n+' in the call');
+    callChipEl.classList.toggle('hidden', n===0);
+  }
+  if(callBtnEl) callBtnEl.classList.toggle('on', n>0);
+  if(vrWhoEl){
+    if(!n) vrWhoEl.textContent='Nobody in the call yet';
+    else if(names.length){
+      var shown=names.slice(0,4).join(', ');
+      if(names.length>4) shown+=' +'+(names.length-4);
+      vrWhoEl.textContent='In the call: '+shown;
+    } else vrWhoEl.textContent = n===1 ? '1 in the call' : (n+' in the call');
+  }
+  if(vrLeaveEl) vrLeaveEl.classList.toggle('hidden', !vrInCall);
+}
+
+function vrOpen(){
+  if(!S.me){ showGate(); return; }
+  document.body.classList.add('vr-open');
+  vrEl.setAttribute('aria-hidden','false');
+  vrRender();
+  try{ vrCloseEl.focus(); }catch(e){}
+}
+function vrClose(){
+  if(vrInCall) vrLeave();
+  document.body.classList.remove('vr-open');
+  vrEl.setAttribute('aria-hidden','true');
+}
+
+function vrShowServers(){
+  if(!vrFineEl) return;
+  var dom=VR.domains[vrIdx];
+  while(vrFineEl.firstChild) vrFineEl.removeChild(vrFineEl.firstChild);
+  vrFineEl.appendChild(document.createTextNode('Server: '+dom));
+  if(VR.domains.length>1){
+    vrFineEl.appendChild(document.createTextNode(' · '));
+    var b=document.createElement('button');
+    b.type='button'; b.className='vrlink'; b.textContent='try another';
+    b.addEventListener('click', function(){
+      vrIdx=(vrIdx+1)%VR.domains.length;
+      vrDispose();
+      vrStat('');
+      vrShowServers();
+    });
+    vrFineEl.appendChild(b);
+    vrFineEl.appendChild(document.createTextNode(' · everyone has to be on the same one'));
+  }
+}
+
+function vrDiscord(){
+  if(!VR.discord || !/^https:\/\/\S+$/i.test(VR.discord)) return;
+  if(!vrLeaveEl||!vrLeaveEl.parentNode) return;
+  var a=document.createElement('a');
+  a.className='vrdiscord'; a.href=VR.discord; a.target='_blank';
+  a.rel='noopener noreferrer'; a.textContent='Discord voice';
+  a.title='The Discord voice channel for the event';
+  vrLeaveEl.parentNode.insertBefore(a, vrLeaveEl);
+}
+
+function vrLoad(dom, ok, bad){
+  if(vrScripts[dom]==='ok'){ ok(); return; }
+  if(vrScripts[dom]==='loading'){ bad(); return; }
+  var s=document.createElement('script');
+  s.src='https://'+dom+'/external_api.js';
+  s.async=true;
+  vrScripts[dom]='loading';
+  s.onload=function(){ vrScripts[dom]='ok'; ok(); };
+  s.onerror=function(){ vrScripts[dom]='bad'; bad(); };
+  document.head.appendChild(s);
+}
+
+/* the permission prompt happens here, on the press, and not before */
+function vrJoin(micOn){
+  if(vrStarting||vrInCall) return;
+  var cam=!!(vrCamEl&&vrCamEl.checked);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ vrStart(micOn,cam); return; }
+  if(!micOn&&!cam){ vrStart(false,false); return; }
+  vrBusy(true);
+  vrStat(micOn ? 'Asking your browser for the microphone…' : 'Asking your browser for the camera…');
+  navigator.mediaDevices.getUserMedia({audio:!!micOn, video:!!cam}).then(function(st){
+    st.getTracks().forEach(function(t){ try{ t.stop(); }catch(e){} });
+    vrStart(micOn,cam);
+  }).catch(function(err){
+    vrBusy(false);
+    var name=(err&&err.name)||'';
+    var what=(micOn&&cam)?'microphone and camera':(micOn?'microphone':'camera');
+    if(name==='NotAllowedError'||name==='SecurityError'){
+      vrStat('Your browser blocked the '+what+'. Allow it in the address bar and press join again, or join '+(micOn?'muted':'with the camera off')+'.', true);
+    } else if(name==='NotFoundError'||name==='DevicesNotFoundError'||name==='OverconstrainedError'){
+      vrStat('This device has no '+what+' to give. You can still join and listen.', true);
+    } else {
+      vrStat('The '+what+' did not start. You can still join and listen.', true);
+    }
+  });
+}
+
+function vrStart(micOn, cam){
+  var dom=VR.domains[vrIdx];
+  vrBusy(true);
+  vrStat('Opening the room on '+dom+'…');
+  vrLoad(dom, function(){
+    try{ vrCreate(dom, micOn, cam); }
+    catch(e){ vrBusy(false); vrStat('The call did not start: '+(e&&e.message?e.message:e)+'.', true); }
+  }, function(){
+    vrBusy(false);
+    vrStat('Could not reach '+dom+'. Try another server below.', true);
+    vrShowServers();
+  });
+}
+
+function vrCreate(dom, micOn, cam){
+  if(typeof JitsiMeetExternalAPI==='undefined'){
+    vrBusy(false); vrStat('The call library did not load. Try another server below.', true); vrShowServers(); return;
+  }
+  vrDispose();
+  document.body.classList.add('vr-incall');
+  var opts={
+    roomName:VR.room,
+    parentNode:vrFrameEl,
+    width:'100%', height:'100%',
+    userInfo:{displayName:S.me||'guest'},
+    configOverwrite:{
+      prejoinConfig:{enabled:false},
+      prejoinPageEnabled:false,
+      startWithAudioMuted:!micOn,
+      startWithVideoMuted:!cam,
+      disableDeepLinking:true,
+      enableWelcomePage:false,
+      requireDisplayName:false,
+      subject:VR.subject,
+      disableInviteFunctions:true
+    },
+    interfaceConfigOverwrite:{MOBILE_APP_PROMO:false, DEFAULT_BACKGROUND:'#0f1b21'}
+  };
+  vrApi=new JitsiMeetExternalAPI(dom, opts);
+  vrApi.addEventListener('videoConferenceJoined', function(){ vrOnJoined(); });
+  vrApi.addEventListener('videoConferenceLeft', function(){ vrOnLeft(); });
+  vrApi.addEventListener('participantJoined', function(){ vrRosterRefresh(); });
+  vrApi.addEventListener('participantLeft', function(){ vrRosterRefresh(); });
+  vrApi.addEventListener('readyToClose', function(){ vrDispose(); });
+  vrApi.addEventListener('conferenceFailed', function(ev){
+    var e=(ev&&ev.error)||{};
+    vrDispose();
+    vrStat('The call could not start ('+(e.name||'server busy')+'). Try another server below.', true);
+    vrShowServers();
+  });
+  vrFailT=setTimeout(function(){
+    if(vrInCall) return;
+    vrStat('Still connecting. If nothing happens, the server may be busy: try another server below.', true);
+    vrShowServers();
+  }, 25000);
+}
+
+function vrOnJoined(){
+  clearTimeout(vrFailT);
+  vrInCall=true;
+  vrBusy(false);
+  vrStat('');
+  if(vrSubEl) vrSubEl.textContent='In the call';
+  document.body.classList.add('vr-incall');
+  vrRosterRefresh();
+  vrPublish();
+  vrRender();
+}
+function vrOnLeft(){
+  clearTimeout(vrFailT);
+  vrInCall=false;
+  vrRoster.clear();
+  document.body.classList.remove('vr-incall');
+  if(vrSubEl) vrSubEl.textContent='One room for the whole event';
+  vrPublish();
+  vrRender();
+  vrStat('You left the call.');
+  setTimeout(vrDispose, 120);
+}
+function vrLeave(){
+  clearTimeout(vrFailT);
+  vrInCall=false;
+  vrPublish();
+  vrRender();
+  if(!vrApi){ document.body.classList.remove('vr-incall'); return; }
+  vrStat('Leaving the call…');
+  try{ vrApi.executeCommand('hangup'); }catch(e){}
+  setTimeout(vrDispose, 600);
+}
+function vrDispose(){
+  clearTimeout(vrFailT);
+  var a=vrApi; vrApi=null;
+  if(a){ try{ a.dispose(); }catch(e){} }
+  while(vrFrameEl&&vrFrameEl.firstChild) vrFrameEl.removeChild(vrFrameEl.firstChild);
+  document.body.classList.remove('vr-incall');
+  if(vrInCall){ vrInCall=false; vrPublish(); }
+  vrRoster.clear();
+  vrBusy(false);
+  vrRender();
+}
+function vrRosterRefresh(){
+  vrRoster.clear();
+  if(vrApi&&typeof vrApi.getParticipantsInfo==='function'){
+    try{
+      var list=vrApi.getParticipantsInfo()||[];
+      for(var i=0;i<list.length;i++){
+        var p=list[i]||{};
+        vrRoster.set(String(p.participantId||p.id||i), String(p.formattedDisplayName||p.displayName||'guest'));
+      }
+    }catch(e){}
+  }
+  vrRender();
+}
+function vrSyncName(){
+  if(vrApi){ try{ vrApi.executeCommand('displayName', S.me); }catch(e){} }
+  if(vrInCall) vrPublish();
+  vrRender();
+}
+
+if(callBtnEl) callBtnEl.addEventListener('click', function(){
+  if(document.body.classList.contains('vr-open')) vrClose(); else vrOpen();
+});
+if(callChipEl) callChipEl.addEventListener('click', vrOpen);
+if(vrCloseEl) vrCloseEl.addEventListener('click', vrClose);
+if(vrJoinMicEl) vrJoinMicEl.addEventListener('click', function(){ vrJoin(true); });
+if(vrJoinMutedEl) vrJoinMutedEl.addEventListener('click', function(){ vrJoin(false); });
+if(vrLeaveEl) vrLeaveEl.addEventListener('click', vrLeave);
+vrDiscord();
+vrShowServers();
+vrRender();
+setInterval(function(){ if(vrInCall) vrPublish(); },20000);
+setInterval(vrRender,15000);
 
 /* ---------------------------------------------------------------- boot */
 (function boot(){
